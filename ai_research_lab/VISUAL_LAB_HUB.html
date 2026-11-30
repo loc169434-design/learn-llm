@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Visual Lab Hub — Bảo Tàng Mô Phỏng Cơ Chế AI (14 Ngày)</title>
+  <style>
+    :root { --bg: #0f172a; --card: #1e293b; --border: #334155; --text: #f1f5f9; --muted: #94a3b8; --accent: #38bdf8; --good: #10b981; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--text); padding: 28px; line-height: 1.5; }
+    .wrap { max-width: 1080px; margin: 0 auto; }
+    header { margin-bottom: 24px; border-bottom: 1px solid var(--border); padding-bottom: 16px; }
+    header h1 { font-size: 26px; color: var(--accent); margin-bottom: 6px; }
+    header p { color: var(--muted); font-size: 14px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+      transition: transform 0.15s ease, border-color 0.15s ease; text-decoration: none; color: inherit;
+    }
+    a.card:hover { transform: translateY(-2px); border-color: var(--accent); }
+    .card.locked { opacity: 0.52; cursor: default; }
+    .tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; margin-bottom: 8px; }
+    .tag.ready { background: rgba(16,185,129,.18); color: #34d399; border: 1px solid #10b981; }
+    .tag.soon { background: rgba(148,163,184,.12); color: #94a3b8; border: 1px solid #475569; }
+    .card h2 { font-size: 16px; margin-bottom: 6px; }
+    .card p { font-size: 13px; color: var(--muted); }
+    .cta { font-size: 13px; font-weight: 700; color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>🧪 Bảo Tàng Động Cơ AI Trực Quan (`ai_research_lab`)</h1>
+      <p>Mỗi ngày học là một mô phỏng web chạy offline — mở lên vặn cần gạt, bấm từng bước để nhìn thấy bản chất bên trong thuật toán thay vì chỉ đọc công thức khô khan!</p>
+    </header>
+
+    <div class="grid">
+      <a class="card" href="./day01_tfidf_and_vn_text/visual_day01_tfidf.html">
+        <div>
+          <span class="tag ready">✅ ĐÃ MỞ — NGÀY 01</span>
+          <h2>⚙️ Cỗ Máy TF-IDF & La Bàn Cosine</h2>
+          <p>Gõ tin nhắn tiếng Việt không dấu/viết tắt, bật tắt van lọc Stopwords & bung viết tắt, xem thanh năng lượng TF-IDF phát sáng và góc vector Twin Search xoay live.</p>
+        </div>
+        <div class="cta">Mở mô phỏng Ngày 01 →</div>
+      </a>
+
+      <a class="card" href="./day02_ml_classifiers_and_metrics/visual_day02_classifiers.html">
+        <div>
+          <span class="tag ready">✅ ĐÃ MỞ — NGÀY 02</span>
+          <h2>🎯 Sân Chơi Decision Boundary & Confusion Matrix</h2>
+          <p>Click thả điểm trên mặt phẳng 2D, so sánh Logistic Regression vs SVM lề an toàn vs Random Forest học vẹt, và kéo ngưỡng xem bẫy Accuracy / Precision / Recall.</p>
+        </div>
+        <div class="cta">Mở mô phỏng Ngày 02 →</div>
+      </a>
+
+      <a class="card" href="./day03_loss_and_gradient_descent/visual_day03_gradient_descent.html">
+        <div>
+          <span class="tag ready">✅ ĐÃ MỞ — NGÀY 03</span>
+          <h2>🏔️ Thung Lũng Gradient Descent & Softmax</h2>
+          <p>Thả viên bi lăn trên đường cong Loss, vặn Learning Rate từ bò rùa đến nổ Diverge, thử bom tràn số z=1000 trên Softmax và đo đồng hồ nỗi đau Cross-Entropy.</p>
+        </div>
+        <div class="cta">Mở mô phỏng Ngày 03 →</div>
+      </a>
+
+      <a class="card" href="../docs/visual_lesson23_rag_guardrails.html">
+        <div>
+          <span class="tag ready">✅ ĐÃ MỞ — BÀI 23 (DRIVESAFE AI)</span>
+          <h2>🛡️ Khiên RAG 2 Tầng & Hiệu Chuẩn `min_score`</h2>
+          <p>Kéo thanh ngưỡng <code>min_score</code> xem câu "Giá Bitcoin" bật dội tại RAM (2ms, $0), cứu câu bẫy "VinFast" ở Tầng 2 Structured Output và nâng điểm RAG Eval từ 4/5 lên 5/5!</p>
+        </div>
+        <div class="cta">Mở mô phỏng Bài 23 →</div>
+      </a>
+
+      <div class="card locked">
+        <div>
+          <span class="tag soon">🔒 SẮP MỞ — NGÀY 04</span>
+          <h2>🧠 Mạng Nơ-ron MLP, ReLU & Backprop</h2>
+          <p>Xem từng nơ-ron bật sáng, uốn cong mặt phẳng phi tuyến bằng ReLU/GELU và dòng điện lan truyền ngược cập nhật từng dây nối.</p>
+        </div>
+      </div>
+
+      <div class="card locked">
+        <div>
+          <span class="tag soon">🔒 SẮP MỞ — NGÀY 05</span>
+          <h2>🔦 Đèn Pin Self-Attention & Bi-GRU</h2>
+          <p>Bấm vào từng tin nhắn Zalo để xem đèn pin Attention chiếu rọi sáng rực đúng từ khóa quyết định nhãn URGENT (theo bài GARN 2023 của thầy Hùng).</p>
+        </div>
+      </div>
+
+      <div class="card locked">
+        <div>
+          <span class="tag soon">🔒 SẮP MỞ — NGÀY 08–10</span>
+          <h2>📷 CIE-LAB Auto-Crop & Bản Đồ Nhiệt Grad-CAM</h2>
+          <p>Kéo thanh ngưỡng Otsu tách đèn cảnh báo taplo tự động không cần nhãn + phủ Heatmap XAI giải thích vùng AI đang nhìn (theo bài Discover AI 2026).</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

@@ -7,13 +7,14 @@ Thư mục này là **không gian rèn luyện hàng ngày** của bạn theo ph
 
 ## 1. Quy Tắc Lớp Học Hàng Ngày (Bắt Buộc Tuân Thủ)
 
-Mỗi ngày là một thư mục riêng (`day01_...` đến `day14_...`), đi theo **3 quy tắc sắt**:
+Mỗi ngày là một thư mục riêng (`day01_...` đến `day14_...`), đi theo **4 quy tắc sắt**:
 1. **Học chậm theo từng tiết (nửa bài), hiểu tận gốc bản chất:** Đọc/nghe giảng kỹ từng công thức và cơ chế (`THEORY_DAYXX.md`), biết rõ *tại sao* trước khi gõ code.
-2. **Kiểm tra 5–7 câu trắc nghiệm tương tác:** Bấm làm quiz ngay sau mỗi tiết lý thuyết để chắc chắn không hiểu lờ mờ.
-3. **Quy tắc 15 phút tự lực (Chỉ nhận gợi ý hướng đi, KHÔNG xem code giải trước):**
+2. **Mô phỏng cơ chế bằng Web Sample trực quan ([VISUAL_LAB_HUB.html](VISUAL_LAB_HUB.html)):** Mỗi bài đều có 1 trang web tương tác chạy offline (`visual_dayXX_*.html`) để kéo thanh trượt, bấm từng bước nhìn tận mắt thuật toán hoạt động (như xem động cơ tua-bin quay) — mở lại sau vài tháng vẫn hiểu liền!
+3. **Kiểm tra 5–7 câu trắc nghiệm tương tác:** Bấm làm quiz ngay sau mỗi tiết lý thuyết để chắc chắn không hiểu lờ mờ.
+4. **Quy tắc 15 phút tự lực (Chỉ nhận gợi ý hướng đi, KHÔNG xem code giải trước):**
    - Với mọi bài tập `# TODO` trong `labXX_...py`, AI **chỉ chỉ hướng tư duy & đầu vào/đầu ra**, tuyệt đối không đưa sẵn code giải.
    - Bấm giờ tự suy nghĩ và tự gõ trong ít nhất **15 phút**. Chỉ sau 15 phút (hoặc khi đã tự viết ra bản nháp để nhờ review) mới hỏi AI góp ý/gỡ bí.
-4. **Ghi số liệu thực nghiệm vào `PROGRESS_TRACKER.md`:** Lưu con số đo được sau mỗi ngày và `git push` để đồng bộ giữa các máy.
+5. **Ghi số liệu thực nghiệm vào `PROGRESS_TRACKER.md`:** Lưu con số đo được sau mỗi ngày và `git push` để đồng bộ giữa các máy.
 
 ---
 

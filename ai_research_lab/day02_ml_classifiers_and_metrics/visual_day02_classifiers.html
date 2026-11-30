@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ngày 02 — Trực Quan Hóa Decision Boundary, SVM Margin & Precision/Recall</title>
+  <style>
+    :root {
+      --bg: #0f172a; --card: #1e293b; --border: #334155; --text: #f1f5f9;
+      --muted: #94a3b8; --accent: #38bdf8; --urgent: #f43f5e; --normal: #10b981; --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--text); padding: 24px; line-height: 1.5; }
+    .container { max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+    header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border-bottom: 1px solid var(--border); padding-bottom: 14px; }
+    header h1 { font-size: 22px; color: var(--accent); }
+    header p { color: var(--muted); font-size: 13px; }
+    .nav-btn { text-decoration: none; color: var(--text); background: var(--card); border: 1px solid var(--border); padding: 6px 12px; border-radius: 8px; font-size: 13px; }
+    .nav-btn:hover { border-color: var(--accent); }
+    .grid-2 { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; }
+    @media (max-width: 860px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+    .card h2 { font-size: 15px; margin-bottom: 10px; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .tab { padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border); background: #0b1220; color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; }
+    .tab.active { background: var(--accent); color: #0b1220; border-color: var(--accent); }
+    canvas { width: 100%; height: 340px; background: #0b1220; border-radius: 10px; border: 1px solid var(--border); display: block; cursor: crosshair; }
+    .desc { font-size: 12px; color: var(--muted); margin-top: 10px; padding: 10px 12px; background: #0b1220; border-left: 3px solid var(--accent); border-radius: 6px; }
+    .slider-box { margin: 12px 0; padding: 12px; background: #0b1220; border-radius: 10px; border: 1px solid var(--border); }
+    .slider-box label { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+    .cm-grid { display: grid; grid-template-columns: 90px 1fr 1fr; gap: 8px; margin: 12px 0; text-align: center; font-size: 12px; }
+    .cm-head { color: var(--muted); font-weight: 600; display: flex; align-items: center; justify-content: center; }
+    .cm-cell { padding: 12px 8px; border-radius: 8px; border: 1px solid var(--border); background: #0b1220; }
+    .cm-cell strong { display: block; font-size: 20px; font-family: ui-monospace, monospace; }
+    .cm-tp { border-color: #10b981; color: #34d399; }
+    .cm-fn { border-color: #f43f5e; color: #fb7185; }
+    .cm-fp { border-color: #f59e0b; color: #fbbf24; }
+    .cm-tn { border-color: #38bdf8; color: #7dd3fc; }
+    .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .metric { background: #0b1220; border: 1px solid var(--border); border-radius: 8px; padding: 10px 6px; text-align: center; }
+    .metric .label { font-size: 11px; color: var(--muted); }
+    .metric .val { font-size: 18px; font-weight: 800; font-family: ui-monospace, monospace; margin-top: 2px; }
+    .small-btn { padding: 5px 10px; border-radius: 6px; border: 1px solid var(--border); background: #0b1220; color: var(--text); font-size: 12px; cursor: pointer; }
+    .small-btn:hover { border-color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>🎯 Ngày 02 — Sân Chơi Ranh Giới Quyết Định & Thước Đo Precision / Recall</h1>
+        <p>Chuyển đổi qua lại 3 thuật toán để tận mắt thấy SVM "kẻ lề an toàn", Random Forest "vẽ cầu thang học vẹt", và kéo ngưỡng báo động URGENT.</p>
+      </div>
+      <a class="nav-btn" href="../VISUAL_LAB_HUB.html">← Về Phòng Thí Nghiệm Tổng</a>
+    </header>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>1. Ranh giới quyết định (Click lên bản đồ để thả thêm điểm!)</h2>
+        <div class="tabs">
+          <button class="tab active" onclick="setModel('logreg', this)">Logistic Regression (Dải xác suất)</button>
+          <button class="tab" onclick="setModel('svm', this)">Linear SVM (Lề rộng nhất + Support Vectors)</button>
+          <button class="tab" onclick="setModel('rf', this)">Random Forest (Cầu thang Overfit)</button>
+        </div>
+        <canvas id="boundary-canvas" width="520" height="340"></canvas>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;flex-wrap:wrap;gap:8px;font-size:12px;">
+          <div>
+            <span style="color:#f43f5e;font-weight:700;">● Đỏ = URGENT</span> &nbsp;|&nbsp;
+            <span style="color:#10b981;font-weight:700;">● Xanh = NORMAL</span>
+            <span style="color:var(--muted);margin-left:8px;">(Click chuột trái: thả URGENT, giữ Shift+Click: thả NORMAL)</span>
+          </div>
+          <button class="small-btn" onclick="resetPoints()">↺ Đặt lại điểm mẫu</button>
+        </div>
+        <div class="desc" id="model-desc"></div>
+      </div>
+
+      <div class="card">
+        <h2>2. Phòng thí nghiệm Confusion Matrix & Cái bẫy Accuracy</h2>
+        <div style="font-size:12px;color:var(--muted);">
+          Kéo thanh <b>Ngưỡng báo động URGENT</b> sang phải/trái để xem cuộc giằng co giữa <b>Precision</b> (ít báo động giả) và <b>Recall</b> (không bỏ sót cấp cứu)!
+        </div>
+
+        <div class="slider-box">
+          <label>
+            <span>Ngưỡng kết luận URGENT (Threshold)</span>
+            <span id="thresh-val" style="font-family:ui-monospace,monospace;color:var(--accent);font-weight:700;">0.50</span>
+          </label>
+          <input id="thresh-slider" type="range" min="0.05" max="0.98" step="0.01" value="0.50" oninput="updateMetrics()" />
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:4px;">
+            <span>0.05 (Nhạy — Bắt sạch nhưng hay báo nhầm)</span>
+            <span>0.98 (Lười — Accuracy cao ảo, bỏ sót 100%!)</span>
+          </div>
+        </div>
+
+        <div class="cm-grid">
+          <div></div>
+          <div class="cm-head">Máy đoán: URGENT</div>
+          <div class="cm-head">Máy đoán: NORMAL</div>
+          <div class="cm-head">Thật: URGENT (10 tin)</div>
+          <div class="cm-cell cm-tp"><strong id="tp">0</strong>TP (Bắt đúng cấp cứu)</div>
+          <div class="cm-cell cm-fn"><strong id="fn">0</strong>FN (Bỏ sót nguy hiểm!)</div>
+          <div class="cm-head">Thật: NORMAL (90 tin)</div>
+          <div class="cm-cell cm-fp"><strong id="fp">0</strong>FP (Báo động giả)</div>
+          <div class="cm-cell cm-tn"><strong id="tn">0</strong>TN (Bỏ qua chuẩn)</div>
+        </div>
+
+        <div class="metrics">
+          <div class="metric"><div class="label">Accuracy</div><div class="val" id="m-acc" style="color:var(--muted)">0%</div></div>
+          <div class="metric"><div class="label">Precision</div><div class="val" id="m-prec" style="color:var(--warn)">0%</div></div>
+          <div class="metric"><div class="label">URGENT Recall</div><div class="val" id="m-rec" style="color:#f43f5e">0%</div></div>
+          <div class="metric"><div class="label">F1-Score</div><div class="val" id="m-f1" style="color:var(--accent)">0.00</div></div>
+        </div>
+
+        <div class="desc" id="metric-insight" style="margin-top:12px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const INITIAL_POINTS = [
+      // URGENT (top-right: high urgent keywords)
+      { x: 0.72, y: 0.78, c: 1 }, { x: 0.80, y: 0.65, c: 1 }, { x: 0.64, y: 0.84, c: 1 },
+      { x: 0.86, y: 0.82, c: 1 }, { x: 0.56, y: 0.66, c: 1 }, { x: 0.68, y: 0.56, c: 1 },
+      { x: 0.76, y: 0.45, c: 1 },
+      // NORMAL (bottom-left)
+      { x: 0.18, y: 0.25, c: 0 }, { x: 0.28, y: 0.18, c: 0 }, { x: 0.36, y: 0.32, c: 0 },
+      { x: 0.22, y: 0.44, c: 0 }, { x: 0.44, y: 0.22, c: 0 }, { x: 0.32, y: 0.48, c: 0 },
+      { x: 0.14, y: 0.14, c: 0 },
+      // 1 noisy point to illustrate overfitting in RF!
+      { x: 0.34, y: 0.36, c: 1, noise: true }
+    ];
+    let points = JSON.parse(JSON.stringify(INITIAL_POINTS));
+    let activeModel = "logreg";
+
+    const DESCRIPTIONS = {
+      logreg: "<b>Logistic Regression:</b> Kẻ 1 đường thẳng mượt kèm dải màu chuyển sắc xác suất từ 0% (xanh) sang 100% (đỏ). Điểm càng xa đường thẳng, độ tự tin càng gần 100%.",
+      svm: "<b>Linear SVM:</b> Kẻ đường chính giữa với <b>2 mép lề an toàn nét đứt (Margin) rộng nhất có thể</b>. Chỉ các điểm khoanh vàng sát biên (<b>Support Vectors</b>) quyết định đường ranh giới — bỏ qua nhiễu lặt vặt!",
+      rf: "<b>Random Forest (Cây if-else):</b> Chia mặt phẳng bằng các đường cắt ngang/dọc gấp khúc. Hãy nhìn chấm đỏ nhiễu lạc giữa đám xanh: cây quyết định cố gắng <b>khoanh riêng 1 ô vuông bao lấy nó (Overfitting — học vẹt!)</b> nên Train 100% nhưng Test rớt mạnh!"
+    };
+
+    function setModel(m, btn) {
+      activeModel = m;
+      document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      drawBoundary();
+    }
+
+    function resetPoints() {
+      points = JSON.parse(JSON.stringify(INITIAL_POINTS));
+      drawBoundary();
+    }
+
+    function drawBoundary() {
+      const canvas = document.getElementById("boundary-canvas");
+      const ctx = canvas.getContext("2d");
+      const W = canvas.width, H = canvas.height;
+      ctx.clearRect(0, 0, W, H);
+      document.getElementById("model-desc").innerHTML = DESCRIPTIONS[activeModel];
+
+      // Paint background decision zones
+      const step = 6;
+      for (let px = 0; px < W; px += step) {
+        for (let py = 0; py < H; py += step) {
+          const x = px / W;
+          const y = 1 - py / H;
+          let pUrgent = 0.5;
+          if (activeModel === "logreg") {
+            const z = 8 * (x + y - 1.02);
+            pUrgent = 1 / (1 + Math.exp(-z));
+          } else if (activeModel === "svm") {
+            pUrgent = (x + y - 1.02) > 0 ? 0.85 : 0.15;
+          } else {
+            // Stepped rectangular partitions mimicking Random Forest + overfit pocket around noise points
+            let vote = (x > 0.50 && y > 0.42) || (x > 0.65) || (y > 0.62) ? 0.85 : 0.15;
+            for (const pt of points) {
+              if (pt.c === 1 && x + y < 0.95 && Math.abs(x - pt.x) < 0.055 && Math.abs(y - pt.y) < 0.065) {
+                vote = 0.92;
+              }
+            }
+            pUrgent = vote;
+          }
+          const r = Math.round(16 + (244 - 16) * pUrgent);
+          const g = Math.round(185 + (63 - 185) * pUrgent);
+          const b = Math.round(129 + (94 - 129) * pUrgent);
+          ctx.fillStyle = `rgba(${r},${g},${b},0.22)`;
+          ctx.fillRect(px, py, step, step);
+        }
+      }
+
+      // Draw boundary line(s)
+      if (activeModel === "logreg" || activeModel === "svm") {
+        // x + y = 1.02 => y = 1.02 - x
+        drawLine(ctx, W, H, 0.02, 1.0, 1.0, 0.02, "#ffffff", 2.5, []);
+        if (activeModel === "svm") {
+          // Margin lines x + y = 1.18 and x + y = 0.86
+          drawLine(ctx, W, H, 0.18, 1.0, 1.0, 0.18, "#fbbf24", 1.8, [6, 5]);
+          drawLine(ctx, W, H, 0.0, 0.86, 0.86, 0.0, "#fbbf24", 1.8, [6, 5]);
+        }
+      } else {
+        // Tree split grid lines
+        ctx.strokeStyle = "rgba(255,255,255,0.55)"; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(0.50 * W, 0); ctx.lineTo(0.50 * W, H); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, (1 - 0.42) * H); ctx.lineTo(W, (1 - 0.42) * H); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Draw points
+      points.forEach(pt => {
+        const px = pt.x * W, py = (1 - pt.y) * H;
+        const dist = Math.abs(pt.x + pt.y - 1.02);
+        if (activeModel === "svm" && dist < 0.22 && !pt.noise) {
+          ctx.beginPath(); ctx.arc(px, py, 11, 0, Math.PI * 2);
+          ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 2.5; ctx.stroke();
+        }
+        ctx.beginPath(); ctx.arc(px, py, 6.5, 0, Math.PI * 2);
+        ctx.fillStyle = pt.c === 1 ? "#f43f5e" : "#10b981";
+        ctx.fill();
+        ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 1.5; ctx.stroke();
+      });
+
+      // Axis labels
+      ctx.fillStyle = "#cbd5e1"; ctx.font = "11px system-ui";
+      ctx.fillText("Điểm TF-IDF từ khóa khẩn cấp (cấp cứu, sốt, gấp) →", 12, H - 10);
+      ctx.save(); ctx.translate(14, 150); ctx.rotate(-Math.PI / 2);
+      ctx.fillText("Mức độ cấp bách ngữ cảnh →", 0, 0); ctx.restore();
+    }
+
+    function drawLine(ctx, W, H, x1, y1, x2, y2, color, width, dash) {
+      ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash);
+      ctx.beginPath(); ctx.moveTo(x1 * W, (1 - y1) * H); ctx.lineTo(x2 * W, (1 - y2) * H); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    document.getElementById("boundary-canvas").addEventListener("click", e => {
+      const rect = e.target.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / rect.width;
+      const y = 1 - (e.clientY - rect.top) / rect.height;
+      points.push({ x, y, c: e.shiftKey ? 0 : 1 });
+      drawBoundary();
+    });
+
+    // Imbalanced 100 messages: 10 URGENT + 90 NORMAL with realistic predicted probabilities
+    const SIM_MSGS = [
+      // 10 true URGENT
+      ...[0.95, 0.91, 0.87, 0.82, 0.74, 0.68, 0.61, 0.52, 0.38, 0.24].map(p => ({ y: 1, p })),
+      // 90 true NORMAL (mostly low probability, a few tricky ones)
+      ...[0.72, 0.63, 0.55, 0.48, 0.44, 0.39, 0.35, 0.31, 0.28, 0.25].map(p => ({ y: 0, p })),
+      ...Array.from({ length: 80 }, (_, i) => ({ y: 0, p: 0.02 + (i % 18) * 0.01 }))
+    ];
+
+    function updateMetrics() {
+      const th = parseFloat(document.getElementById("thresh-slider").value);
+      document.getElementById("thresh-val").textContent = th.toFixed(2);
+      let tp = 0, fp = 0, fn = 0, tn = 0;
+      SIM_MSGS.forEach(m => {
+        const pred = m.p >= th ? 1 : 0;
+        if (m.y === 1 && pred === 1) tp++;
+        else if (m.y === 1 && pred === 0) fn++;
+        else if (m.y === 0 && pred === 1) fp++;
+        else tn++;
+      });
+      document.getElementById("tp").textContent = tp;
+      document.getElementById("fn").textContent = fn;
+      document.getElementById("fp").textContent = fp;
+      document.getElementById("tn").textContent = tn;
+
+      const acc = (tp + tn) / SIM_MSGS.length;
+      const prec = (tp + fp) === 0 ? 0 : tp / (tp + fp);
+      const rec = (tp + fn) === 0 ? 0 : tp / (tp + fn);
+      const f1 = (prec + rec) === 0 ? 0 : 2 * prec * rec / (prec + rec);
+
+      document.getElementById("m-acc").textContent = (acc * 100).toFixed(0) + "%";
+      document.getElementById("m-prec").textContent = (prec * 100).toFixed(0) + "%";
+      document.getElementById("m-rec").textContent = (rec * 100).toFixed(0) + "%";
+      document.getElementById("m-f1").textContent = f1.toFixed(2);
+
+      let msg = "";
+      if (tp === 0) {
+        msg = `⚠️ <b>CÁI BẪY ACCURACY LỘ DIỆN!</b> Accuracy vẫn đạt <b>${(acc*100).toFixed(0)}%</b>, nhưng máy bỏ lọt <b>10/10 ca cấp cứu</b> (Recall = 0%, F1 = 0.00)!`;
+      } else if (rec >= 0.9 && prec < 0.6) {
+        msg = `🔔 Đang chỉnh ngưỡng nhạy: Bắt được <b>${tp}/10</b> tin cấp cứu (Recall ${(rec*100).toFixed(0)}%), nhưng đánh đổi bằng <b>${fp}</b> lần báo động giả làm phiền tài xế.`;
+      } else if (f1 >= 0.72) {
+        msg = `✅ <b>Vùng cân bằng vàng (F1 = ${f1.toFixed(2)})!</b> Vừa bắt hầu hết tin khẩn cấp (TP=${tp}), vừa giữ báo động giả cực thấp (FP=${fp}).`;
+      } else {
+        msg = `📊 Thử kéo thanh trượt về gần <b>0.50 – 0.60</b> để tìm đỉnh F1-Score, hoặc kéo kịch sang phải <b>0.98</b> để tận mắt thấy bẫy Accuracy = 90% vô dụng!`;
+      }
+      document.getElementById("metric-insight").innerHTML = msg;
+    }
+
+    drawBoundary();
+    updateMetrics();
+  </script>
+</body>
+</html>

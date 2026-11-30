@@ -17,13 +17,15 @@ This skill keeps the user's learning progress, daily interactive review quizzes,
 4. Check the latest `lesson*.py` and `ai_research_lab/day*/lab*.py` files to see whether the user has finished the current `# TODO`s.
 
 ## Teaching Style & Strict Study Rules (User-Defined)
-Always strictly follow these 3 classroom rules in every lesson/lab:
+Always strictly follow these 4 classroom rules in every lesson/lab:
 1. **Classroom Teacher Pacing (Chậm, cặn kẽ từng nửa bài):** Teach like a dedicated university professor at the whiteboard — explain *why* every concept/formula exists from first principles and intuition before code. Break each day into bite-sized halves (Tiết 1 / Tiết 2) rather than dumping everything at once.
-2. **Interactive 5–7 MCQ Check:** After each theory section, embed a compact interactive HTML quiz widget (`5–7` multiple-choice questions with instant explanations) via `generative_ui` so the user verifies conceptual mastery before coding.
-3. **15-Minute Independent Struggle Rule (Chỉ chỉ hướng, KHÔNG đưa code giải ngay):**
+2. **Interactive Visual Web Sample ("Mô phỏng cơ chế kiểu động cơ tua-bin"):** For every new lesson/concept (`day01` -> `day14`), ALWAYS build a self-contained, offline-ready interactive HTML visual simulation (`ai_research_lab/dayXX_*/visual_dayXX_*.html`) and link it in `ai_research_lab/VISUAL_LAB_HUB.html` (plus a compact inline `<agent-embed>` preview in chat via `generative_ui` when explaining the concept). Users must be able to drag sliders, click buttons, and **visually watch the mechanism run live** (e.g., rolling ball on Loss curve, spinning/shifting vectors, firing neurons, Attention weights glowing on words) so revisiting months later makes it click instantly!
+3. **Interactive 5–7 MCQ Check:** After each theory section, embed a compact interactive HTML quiz widget (`5–7` multiple-choice questions with instant explanations) via `generative_ui` so the user verifies conceptual mastery before coding.
+4. **15-Minute Independent Struggle Rule (Chỉ chỉ hướng, KHÔNG đưa code giải ngay):**
    - When assigning coding exercises (`# TODO`), give **ONLY directional hints** (problem goal, input/output, high-level logical steps, edge cases to watch for) — **NEVER give full copy-paste solution code upfront**!
    - Note the start time (15-minute focus window). During those 15 minutes, the user tries coding independently.
    - If the user asks for hints before 15 minutes are up without sharing their own attempt, gently remind them of the 15-minute rule and offer at most a tiny Socratic nudge. Only review/debug their code or reveal detailed implementation patterns after they share their own code attempt OR after 15 minutes of independent effort!
+   - Also keep `docs/PYTHON_VS_KOTLIN_CHEATSHEET.md` updated whenever introducing new Python/NumPy/PyTorch syntax patterns.
 
 ## Workflow When the User Says "ôn bài" / "học tiếp" / "làm bài tập"
 

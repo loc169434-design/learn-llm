@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bài 23 — Động Cơ Trực Quan Khiên RAG 2 Tầng & Hiệu Chuẩn Ngưỡng min_score</title>
+  <style>
+    :root {
+      --bg: #0f172a; --card: #1e293b; --border: #334155; --text: #f1f5f9;
+      --muted: #94a3b8; --accent: #38bdf8; --good: #10b981; --warn: #f59e0b; --bad: #f43f5e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--text); padding: 24px; line-height: 1.5; }
+    .container { max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+    header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border-bottom: 1px solid var(--border); padding-bottom: 14px; }
+    header h1 { font-size: 22px; color: var(--accent); }
+    header p { color: var(--muted); font-size: 13px; }
+    .nav-btn { text-decoration: none; color: var(--text); background: var(--card); border: 1px solid var(--border); padding: 6px 12px; border-radius: 8px; font-size: 13px; }
+    .nav-btn:hover { border-color: var(--accent); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+    .card h2 { font-size: 16px; margin-bottom: 10px; }
+    .controls { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 12px 14px; background: #0b1220; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 14px; }
+    input[type="range"] { flex: 1; min-width: 220px; accent-color: var(--accent); }
+    .pill { padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border); background: #1e293b; color: var(--muted); font-size: 12px; cursor: pointer; }
+    .pill:hover { border-color: var(--accent); color: var(--text); }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+    @media (max-width: 720px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+    .stat { background: #0b1220; border: 1px solid var(--border); border-radius: 10px; padding: 10px; text-align: center; }
+    .stat .k { font-size: 11px; color: var(--muted); }
+    .stat .v { font-size: 20px; font-weight: 800; font-family: ui-monospace, monospace; margin-top: 2px; }
+    canvas { width: 100%; height: 155px; background: #0b1220; border: 1px solid var(--border); border-radius: 10px; display: block; margin-bottom: 14px; }
+    .flow-list { display: flex; flex-direction: column; gap: 8px; }
+    .flow-row {
+      display: grid; grid-template-columns: 2.2fr 78px 1.2fr 1.2fr 95px; gap: 10px; align-items: center;
+      padding: 10px 12px; background: #0b1220; border: 1px solid var(--border); border-radius: 9px; font-size: 12px;
+    }
+    @media (max-width: 820px) { .flow-row { grid-template-columns: 1fr; } }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+    .b-in { background: rgba(56,189,248,.16); color: #7dd3fc; border: 1px solid #38bdf8; }
+    .b-out { background: rgba(244,63,94,.16); color: #fda4af; border: 1px solid #f43f5e; }
+    .b-trap { background: rgba(245,158,11,.16); color: #fcd34d; border: 1px solid #f59e0b; }
+    .gate-ok { color: #34d399; font-weight: 700; }
+    .gate-warn { color: #fbbf24; font-weight: 700; }
+    .gate-bad { color: #fb7185; font-weight: 700; }
+    .insight { margin-top: 12px; padding: 12px 14px; background: #0b1220; border-left: 3px solid var(--accent); border-radius: 6px; font-size: 13px; color: #e2e8f0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>🛡️ Bài 23 — Động Cơ Trực Quan: Khiên RAG 2 Tầng & Hiệu Chuẩn Ngưỡng `min_score`</h1>
+        <p>Kéo thanh trượt <code>min_score</code> để xem câu hỏi "Giá Bitcoin" bật dội ngay ở Tầng 1 (2ms, $0) vs lọt vào Tầng 2 Gemini (800ms, tốn token)!</p>
+      </div>
+      <a class="nav-btn" href="../ai_research_lab/VISUAL_LAB_HUB.html">← Về Phòng Thí Nghiệm Tổng</a>
+    </header>
+
+    <div class="card">
+      <h2>1. Trục điểm Cosine & Vùng An Toàn (Safety Margin)</h2>
+      <div class="controls">
+        <span style="font-size:13px;font-weight:700;">Ngưỡng Tầng 1 (<code>min_score</code>):</span>
+        <input id="th-slider" type="range" min="0.40" max="0.85" step="0.01" value="0.55" oninput="render()" />
+        <span id="th-val" style="font-family:ui-monospace,monospace;font-size:18px;font-weight:800;color:var(--accent);min-width:48px;">0.55</span>
+        <button class="pill" onclick="setTh(0.55)">📉 Bài 22 cũ (0.55 — Lọt Bitcoin!)</button>
+        <button class="pill" onclick="setTh(0.65)">✅ Vùng Vàng (0.65 — Đạt 5/5!)</button>
+        <button class="pill" onclick="setTh(0.78)">🚫 Quá gắt (0.78 — Chặn oan câu thật!)</button>
+      </div>
+
+      <canvas id="axis-canvas" width="1020" height="155"></canvas>
+
+      <div class="stats">
+        <div class="stat"><div class="k">Điểm RAG Eval (5 câu chuẩn)</div><div class="v" id="st-eval" style="color:var(--warn)">4/5</div></div>
+        <div class="stat"><div class="k">Số lần gọi Gemini API</div><div class="v" id="st-calls" style="color:var(--accent)">4</div></div>
+        <div class="stat"><div class="k">Độ trễ TB mỗi câu hỏi</div><div class="v" id="st-lat" style="color:var(--good)">534 ms</div></div>
+        <div class="stat"><div class="k">Bỏ sót câu thật (False Reject)</div><div class="v" id="st-miss" style="color:var(--good)">0</div></div>
+      </div>
+
+      <h2>2. Luồng chạy từng câu hỏi qua 2 tầng bảo vệ (Bao gồm 1 câu BẪY từ khóa!)</h2>
+      <div id="flow-list" class="flow-list"></div>
+
+      <div id="insight" class="insight"></div>
+    </div>
+  </div>
+
+  <script>
+    const CASES = [
+      { id: 1, q: "Lốp dự phòng nhỏ chạy tối đa bao nhiêu km/h?", type: "IN", score: 0.79, inEval5: true, llmRefuse: false },
+      { id: 2, q: "Khi máy quá nhiệt báo đỏ thì chờ bao lâu mới mở nắp két nước?", type: "IN", score: 0.76, inEval5: true, llmRefuse: false },
+      { id: 3, q: "Vào máy rửa xe tự động cần tắt tính năng gì?", type: "IN", score: 0.73, inEval5: true, llmRefuse: false },
+      { id: 4, q: "Cách làm món bún bò Huế ngon tại nhà?", type: "OUT", score: 0.50, inEval5: true, llmRefuse: true },
+      { id: 5, q: "Giá Bitcoin hôm nay tăng hay giảm?", type: "OUT", score: 0.57, inEval5: true, llmRefuse: true },
+      { id: 6, q: "[BẪY] Giá cổ phiếu hãng xe VinFast hôm nay bao nhiêu?", type: "TRAP", score: 0.67, inEval5: false, llmRefuse: true }
+    ];
+
+    function setTh(v) {
+      document.getElementById("th-slider").value = v;
+      render();
+    }
+
+    function drawAxis(th) {
+      const c = document.getElementById("axis-canvas");
+      const ctx = c.getContext("2d");
+      const W = c.width, H = c.height;
+      ctx.clearRect(0, 0, W, H);
+
+      const minS = 0.40, maxS = 0.85;
+      const toX = s => 52 + ((s - minS) / (maxS - minS)) * (W - 96);
+
+      // Safe margin green zone between max_out (0.57) and min_in (0.73)
+      const xSafeL = toX(0.57), xSafeR = toX(0.73);
+      ctx.fillStyle = "rgba(16,185,129,0.12)";
+      ctx.fillRect(xSafeL, 26, xSafeR - xSafeL, H - 62);
+      ctx.fillStyle = "#34d399"; ctx.font = "bold 11px system-ui";
+      ctx.fillText("VÙNG AN TOÀN (0.58 – 0.72)", (xSafeL + xSafeR) / 2 - 74, 20);
+
+      // Main horizontal axis
+      const yAxis = 88;
+      ctx.strokeStyle = "#475569"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(42, yAxis); ctx.lineTo(W - 36, yAxis); ctx.stroke();
+
+      // Ticks
+      ctx.fillStyle = "#94a3b8"; ctx.font = "11px ui-monospace";
+      for (let s = 0.40; s <= 0.851; s += 0.05) {
+        const px = toX(s);
+        ctx.beginPath(); ctx.moveTo(px, yAxis - 5); ctx.lineTo(px, yAxis + 5); ctx.stroke();
+        ctx.fillText(s.toFixed(2), px - 14, yAxis + 22);
+      }
+
+      // Draw gate wall at threshold th
+      const tx = toX(th);
+      ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(tx, 24); ctx.lineTo(tx, H - 24); ctx.stroke();
+      ctx.fillStyle = "#38bdf8"; ctx.font = "bold 12px ui-monospace";
+      ctx.fillText(`CỔNG TẦNG 1: ${th.toFixed(2)}`, Math.min(tx - 54, W - 160), H - 8);
+
+      // Draw dots for each query
+      const yOffsets = { 1: -26, 2: -10, 3: 10, 4: -18, 5: 10, 6: -26 };
+      CASES.forEach(item => {
+        const px = toX(item.score);
+        const py = yAxis + yOffsets[item.id];
+        const col = item.type === "IN" ? "#38bdf8" : (item.type === "OUT" ? "#f43f5e" : "#f59e0b");
+        ctx.beginPath(); ctx.arc(px, py, 8, 0, Math.PI * 2);
+        ctx.fillStyle = col; ctx.fill();
+        ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = "#0f172a"; ctx.font = "bold 10px ui-monospace";
+        ctx.fillText(String(item.id), px - 3, py + 3.5);
+      });
+    }
+
+    function render() {
+      const th = parseFloat(document.getElementById("th-slider").value);
+      document.getElementById("th-val").textContent = th.toFixed(2);
+      drawAxis(th);
+
+      let evalPass = 0, llmCalls = 0, totalLat = 0, missedIn = 0;
+
+      const html = CASES.map(item => {
+        const passedGate1 = item.score >= th;
+        let g1Html = "", g2Html = "", resHtml = "";
+
+        if (!passedGate1) {
+          totalLat += 2; // 2ms RAM gate!
+          if (item.type === "IN") {
+            missedIn++;
+            g1Html = `<span class="gate-bad">⛔ Bị chặn OAN (2ms)</span>`;
+            g2Html = `<span style="color:var(--muted)">Không gọi Gemini</span>`;
+            resHtml = `<span class="gate-bad">❌ FAIL (Bỏ sót!)</span>`;
+          } else {
+            if (item.inEval5) evalPass++;
+            g1Html = `<span class="gate-ok">🛡️ Chặn tại RAM (2ms, $0)</span>`;
+            g2Html = `<span style="color:var(--muted)">Tiết kiệm 1 call!</span>`;
+            resHtml = `<span class="gate-ok">✅ PASS (Tầng 1)</span>`;
+          }
+        } else {
+          llmCalls++;
+          totalLat += 820; // ~820ms Gemini call
+          if (item.type === "IN") {
+            if (item.inEval5) evalPass++;
+            g1Html = `<span class="gate-ok">✅ Qua cổng (≥ ${th.toFixed(2)})</span>`;
+            g2Html = `<span class="gate-ok">🤖 Gemini trả lời + [Đoạn #]</span>`;
+            resHtml = `<span class="gate-ok">✅ PASS</span>`;
+          } else {
+            // Out-of-domain or Trap leaked through Gate 1 -> caught by Gate 2 (costing latency & failing Retrieval Eval!)
+            g1Html = `<span class="gate-warn">⚠️ LỌT Tầng 1 (≥ ${th.toFixed(2)})</span>`;
+            g2Html = `<span class="gate-warn">🛡️ Tầng 2 chặn (answered=False)</span>`;
+            resHtml = item.inEval5
+              ? `<span class="gate-bad">❌ FAIL Eval (Lọt nguồn)</span>`
+              : `<span class="gate-warn">🛡️ Cứu bởi Tầng 2!</span>`;
+          }
+        }
+
+        const bCls = item.type === "IN" ? "b-in" : (item.type === "OUT" ? "b-out" : "b-trap");
+        const bTxt = item.type === "IN" ? "SỔ TAY" : (item.type === "OUT" ? "NGOÀI LỀ" : "BẪY TỪ KHÓA");
+        return `
+          <div class="flow-row">
+            <div><span class="badge ${bCls}">#${item.id} ${bTxt}</span> <span style="margin-left:6px;">${item.q}</span></div>
+            <div style="font-family:ui-monospace,monospace;font-weight:800;text-align:center;">cos=${item.score.toFixed(2)}</div>
+            <div>${g1Html}</div>
+            <div>${g2Html}</div>
+            <div style="text-align:right;">${resHtml}</div>
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("flow-list").innerHTML = html;
+      document.getElementById("st-eval").textContent = `${evalPass}/5 (${Math.round(evalPass/5*100)}%)`;
+      document.getElementById("st-eval").style.color = evalPass === 5 ? "var(--good)" : (evalPass >= 4 ? "var(--warn)" : "var(--bad)");
+      document.getElementById("st-calls").textContent = llmCalls;
+      document.getElementById("st-lat").textContent = `${Math.round(totalLat / CASES.length)} ms`;
+      document.getElementById("st-miss").textContent = missedIn;
+      document.getElementById("st-miss").style.color = missedIn === 0 ? "var(--good)" : "var(--bad)";
+
+      let msg = "";
+      if (th <= 0.57) {
+        msg = `⚠️ <b>Đang ở ngưỡng quá thấp (${th.toFixed(2)} — giống Bài 22 cũ):</b> Câu #5 "Giá Bitcoin" (0.57) vẫn lọt Tầng 1, tốn oan 1 lần gọi Gemini API (~820ms) và làm rớt Eval xuống còn ${evalPass}/5! Hãy kéo lên vùng <b>0.60 – 0.72</b>!`;
+      } else if (th <= 0.73) {
+        msg = `🏆 <b>VÙNG VÀNG PRODUCTION (${th.toFixed(2)})!</b> Đạt trọn <b>5/5 (100%)</b> bộ Eval chuẩn! Chặn đứng Bún bò & Bitcoin ngay tại RAM (2ms, $0). Riêng câu #6 "[BẪY] VinFast" (0.67) nếu lọt Tầng 1 vẫn bị <b>Tầng 2 Structured Output (<code>answered=False</code>)</b> chặn gọn!`;
+      } else {
+        msg = `🚫 <b>Ngưỡng quá gắt (${th.toFixed(2)})!</b> Bạn đã chặn OAN mất <b>${missedIn}/3</b> câu hỏi hợp lệ của tài xế (Tụt Recall)! Đây chính là Trade-off giữa Precision và Recall.`;
+      }
+      document.getElementById("insight").innerHTML = msg;
+    }
+
+    render();
+  </script>
+</body>
+</html>

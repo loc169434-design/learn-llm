@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ngày 03 — Động Cơ Trực Quan Gradient Descent, Softmax & Cross-Entropy</title>
+  <style>
+    :root {
+      --bg: #0f172a; --card: #1e293b; --border: #334155; --text: #f1f5f9;
+      --muted: #94a3b8; --accent: #38bdf8; --good: #10b981; --warn: #f59e0b; --bad: #f43f5e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--text); padding: 24px; line-height: 1.5; }
+    .container { max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+    header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border-bottom: 1px solid var(--border); padding-bottom: 14px; }
+    header h1 { font-size: 22px; color: var(--accent); }
+    header p { color: var(--muted); font-size: 13px; }
+    .nav-btn { text-decoration: none; color: var(--text); background: var(--card); border: 1px solid var(--border); padding: 6px 12px; border-radius: 8px; font-size: 13px; }
+    .nav-btn:hover { border-color: var(--accent); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+    .card h2 { font-size: 16px; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+    .grid-gd { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 860px) { .grid-gd, .grid-2 { grid-template-columns: 1fr; } }
+    canvas { width: 100%; background: #0b1220; border-radius: 10px; border: 1px solid var(--border); display: block; }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; padding: 12px; background: #0b1220; border-radius: 10px; border: 1px solid var(--border); }
+    button.btn {
+      padding: 7px 13px; border-radius: 8px; border: 1px solid var(--border);
+      background: #1e293b; color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    button.btn:hover { border-color: var(--accent); }
+    button.btn.primary { background: var(--accent); color: #0b1220; border-color: var(--accent); }
+    button.btn.danger { background: rgba(244,63,94,.18); border-color: var(--bad); color: #fda4af; }
+    .preset-pill { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: #1e293b; color: var(--muted); font-size: 12px; cursor: pointer; }
+    .preset-pill:hover { color: var(--text); border-color: var(--accent); }
+    .readout-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+    .stat { background: #0b1220; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; text-align: center; }
+    .stat .k { font-size: 11px; color: var(--muted); }
+    .stat .v { font-size: 17px; font-weight: 800; font-family: ui-monospace, monospace; }
+    .formula-box { margin-top: 10px; padding: 10px 12px; background: #0b1220; border-left: 3px solid var(--accent); border-radius: 6px; font-size: 13px; font-family: ui-monospace, monospace; color: #e2e8f0; }
+    .slider-row { display: grid; grid-template-columns: 90px 1fr 56px 140px; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 13px; }
+    @media (max-width: 640px) { .slider-row { grid-template-columns: 75px 1fr 48px; } .slider-row .prob-wrap { grid-column: 1 / -1; } }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+    .prob-track { height: 20px; background: #0b1220; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; position: relative; }
+    .prob-fill { height: 100%; transition: width 0.2s ease; }
+    .prob-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; font-family: ui-monospace, monospace; text-shadow: 0 1px 2px #000; }
+    .pain-meter { height: 22px; background: #0b1220; border-radius: 999px; border: 1px solid var(--border); overflow: hidden; margin: 10px 0; }
+    .pain-fill { height: 100%; transition: width 0.25s ease, background 0.25s ease; }
+    .label-pick { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .label-btn { padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border); background: #0b1220; color: var(--muted); font-size: 12px; font-weight: 700; cursor: pointer; }
+    .label-btn.active { border-color: var(--good); color: #34d399; background: rgba(16,185,129,.15); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>⚙️ Ngày 03 — Động Cơ Trực Quan: Thung Lũng Gradient Descent & Cỗ Máy Softmax</h1>
+        <p>Tự vặn van Learning Rate (sải chân), bấm từng Epoch để thấy trọng số W tự sửa sai và lăn xuống đáy Loss — như xem mặt cắt động cơ tua-bin đang quay!</p>
+      </div>
+      <a class="nav-btn" href="../VISUAL_LAB_HUB.html">← Về Phòng Thí Nghiệm Tổng</a>
+    </header>
+
+    <!-- ENGINE 1: GRADIENT DESCENT VALLEY -->
+    <div class="card">
+      <h2>1. Động cơ hạ đồi Gradient Descent (Click lên thung lũng để thả viên bi ở vị trí bất kỳ!)</h2>
+      <div class="controls">
+        <button id="play-btn" class="btn primary" onclick="togglePlay()">▶ Tự chạy (Play)</button>
+        <button class="btn" onclick="stepGD()">⏭ Đi 1 Epoch</button>
+        <button class="btn" onclick="resetGD()">↺ Đặt lại</button>
+        <div style="flex:1;min-width:210px;display:flex;align-items:center;gap:10px;margin-left:8px;">
+          <span style="font-size:13px;white-space:nowrap;">Learning Rate (<b>lr</b>):</span>
+          <input id="lr-slider" type="range" min="0.02" max="1.10" step="0.01" value="0.22" oninput="onLrChange()" />
+          <span id="lr-val" style="font-family:ui-monospace,monospace;font-weight:800;color:var(--accent);min-width:42px;">0.22</span>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="preset-pill" onclick="setLr(0.03)">🐢 Quá nhỏ (0.03)</button>
+          <button class="preset-pill" onclick="setLr(0.22)">✅ Vừa đẹp (0.22)</button>
+          <button class="preset-pill" onclick="setLr(0.92)">⚡ Bật nảy (0.92)</button>
+          <button class="preset-pill" onclick="setLr(1.06)">💥 Nổ Diverge (1.06)</button>
+        </div>
+      </div>
+
+      <div class="grid-gd">
+        <div>
+          <canvas id="valley-canvas" width="600" height="310" style="cursor:pointer;"></canvas>
+        </div>
+        <div>
+          <canvas id="curve-canvas" width="420" height="310"></canvas>
+        </div>
+      </div>
+
+      <div class="readout-grid">
+        <div class="stat"><div class="k">Epoch hiện tại</div><div class="v" id="st-ep">0</div></div>
+        <div class="stat"><div class="k">Trọng số W</div><div class="v" id="st-w" style="color:var(--accent)">-2.20</div></div>
+        <div class="stat"><div class="k">Độ dốc (Gradient)</div><div class="v" id="st-g" style="color:var(--warn)">-8.40</div></div>
+        <div class="stat"><div class="k">Nỗi đau Loss L(W)</div><div class="v" id="st-l" style="color:var(--bad)">17.79</div></div>
+      </div>
+
+      <div class="formula-box" id="gd-step-text">
+        Công thức mỗi bước: W_mới = W_cũ - lr × grad  →  Bấm "⏭ Đi 1 Epoch" hoặc "▶ Tự chạy" để quan sát từng nhịp!
+      </div>
+    </div>
+
+    <!-- ENGINE 2: SOFTMAX & CROSS-ENTROPY -->
+    <div class="card">
+      <h2>2. Cỗ máy Softmax (Chống tràn số) & Đồng hồ Nỗi đau Cross-Entropy Loss</h2>
+      <div class="grid-2">
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+            <span style="font-size:13px;color:var(--muted);">Kéo điểm thô <code>logits</code> của 4 nhãn:</span>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <label style="font-size:12px;display:flex;align-items:center;gap:5px;cursor:pointer;">
+                <input id="chk-stable" type="checkbox" checked onchange="updateSoftmax()" />
+                <span>Bật <code>logits - max</code></span>
+              </label>
+              <button class="btn danger" style="padding:4px 9px;font-size:11px;" onclick="triggerOverflow()">💣 Thử z = 1000</button>
+              <button class="btn" style="padding:4px 9px;font-size:11px;" onclick="resetLogits()">↺ Reset</button>
+            </div>
+          </div>
+
+          <div id="logit-sliders"></div>
+
+          <div style="font-size:12px;color:var(--muted);margin-top:8px;">Chọn <b>Nhãn thật (Ground Truth)</b> của tin nhắn:</div>
+          <div class="label-pick" id="true-label-btns" style="margin-top:6px;"></div>
+        </div>
+
+        <div style="background:#0b1220;border:1px solid var(--border);border-radius:10px;padding:14px;display:flex;flex-direction:column;justify-content:space-between;">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:baseline;">
+              <span style="font-size:13px;color:var(--muted);">Xác suất nhãn thật <code>p_true</code>:</span>
+              <span id="ce-p" style="font-size:20px;font-weight:800;font-family:ui-monospace,monospace;color:var(--accent);">0.000</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:6px;">
+              <span style="font-size:13px;color:var(--muted);">Cross-Entropy Loss <code>-ln(p_true)</code>:</span>
+              <span id="ce-loss" style="font-size:26px;font-weight:800;font-family:ui-monospace,monospace;color:var(--good);">0.000</span>
+            </div>
+            <div class="pain-meter"><div id="pain-fill" class="pain-fill" style="width:10%;background:var(--good);"></div></div>
+            <div id="ce-status" style="font-size:12px;color:var(--muted);margin-top:8px;"></div>
+          </div>
+
+          <div class="formula-box" id="diff-box" style="margin-top:12px;font-size:12px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ============== ENGINE 1: GRADIENT DESCENT ==============
+    const TARGET_W = 2.0;
+    const lossFn = w => (w - TARGET_W) ** 2 + 0.15;
+    const gradFn = w => 2 * (w - TARGET_W);
+
+    let w = -2.2;
+    let lr = 0.22;
+    let epoch = 0;
+    let history = [{ ep: 0, w, loss: lossFn(w) }];
+    let timer = null;
+
+    function setLr(val) {
+      lr = val;
+      document.getElementById("lr-slider").value = val;
+      document.getElementById("lr-val").textContent = val.toFixed(2);
+      resetGD();
+    }
+
+    function onLrChange() {
+      lr = parseFloat(document.getElementById("lr-slider").value);
+      document.getElementById("lr-val").textContent = lr.toFixed(2);
+    }
+
+    function resetGD(startW = -2.2) {
+      stopPlay();
+      w = startW;
+      epoch = 0;
+      history = [{ ep: 0, w, loss: lossFn(w) }];
+      document.getElementById("gd-step-text").innerHTML =
+        `Đặt viên bi tại <b>W = ${w.toFixed(2)}</b> (Loss = ${lossFn(w).toFixed(2)}). Bấm <b>⏭ Đi 1 Epoch</b> hoặc <b>▶ Tự chạy</b>!`;
+      drawGD();
+    }
+
+    function stepGD() {
+      if (!isFinite(w) || Math.abs(w) > 500) {
+        stopPlay();
+        document.getElementById("gd-step-text").innerHTML =
+          `💥 <b>DIVERGE / NỔ SỐ!</b> Learning rate <code>lr=${lr.toFixed(2)}</code> quá lớn khiến viên bi văng khỏi thung lũng! Bấm ↺ Đặt lại và giảm lr.`;
+        return;
+      }
+      const g = gradFn(w);
+      const oldW = w;
+      const delta = -lr * g;
+      w = oldW + delta;
+      epoch += 1;
+      const l = lossFn(w);
+      history.push({ ep: epoch, w, loss: l });
+
+      const dir = delta >= 0 ? "sang PHẢI (+)" : "sang TRÁI (-)";
+      document.getElementById("gd-step-text").innerHTML =
+        `Epoch ${epoch}: <b>W_mới</b> = ${oldW.toFixed(3)} - (${lr.toFixed(2)} × ${g.toFixed(3)}) = <b style="color:#38bdf8">${w.toFixed(3)}</b> (nhích ${dir} | Loss: ${l.toFixed(4)})`;
+      drawGD();
+
+      if (Math.abs(g) < 0.005 || epoch >= 80) stopPlay();
+    }
+
+    function togglePlay() {
+      if (timer) { stopPlay(); }
+      else {
+        document.getElementById("play-btn").textContent = "⏸ Tạm dừng";
+        timer = setInterval(stepGD, 220);
+      }
+    }
+
+    function stopPlay() {
+      if (timer) { clearInterval(timer); timer = null; }
+      document.getElementById("play-btn").textContent = "▶ Tự chạy (Play)";
+    }
+
+    function drawGD() {
+      const vc = document.getElementById("valley-canvas");
+      const vctx = vc.getContext("2d");
+      const W = vc.width, H = vc.height;
+      vctx.clearRect(0, 0, W, H);
+
+      const minX = -3.2, maxX = 7.2, maxY = 26;
+      const toX = x => 44 + ((x - minX) / (maxX - minX)) * (W - 64);
+      const toY = y => H - 36 - (Math.min(y, maxY + 4) / maxY) * (H - 58);
+
+      // Grid & axes
+      vctx.strokeStyle = "#1e293b"; vctx.lineWidth = 1;
+      for (let gx = -2; gx <= 6; gx += 2) {
+        const px = toX(gx);
+        vctx.beginPath(); vctx.moveTo(px, 16); vctx.lineTo(px, H - 36); vctx.stroke();
+        vctx.fillStyle = "#64748b"; vctx.font = "11px ui-monospace";
+        vctx.fillText(`W=${gx}`, px - 12, H - 18);
+      }
+      vctx.strokeStyle = "#475569"; vctx.lineWidth = 1.5;
+      vctx.beginPath(); vctx.moveTo(44, H - 36); vctx.lineTo(W - 14, H - 36); vctx.stroke();
+
+      // Optimal bottom marker W* = 2
+      vctx.strokeStyle = "rgba(16,185,129,0.5)"; vctx.setLineDash([5, 5]);
+      vctx.beginPath(); vctx.moveTo(toX(TARGET_W), 22); vctx.lineTo(toX(TARGET_W), H - 36); vctx.stroke();
+      vctx.setLineDash([]);
+      vctx.fillStyle = "#34d399"; vctx.font = "bold 11px system-ui";
+      vctx.fillText("Đáy tối ưu W* = 2.0", toX(TARGET_W) - 48, 18);
+
+      // Loss curve parabola
+      vctx.strokeStyle = "#38bdf8"; vctx.lineWidth = 3;
+      vctx.beginPath();
+      for (let x = minX; x <= maxX; x += 0.05) {
+        const px = toX(x), py = toY(lossFn(x));
+        if (x === minX) vctx.moveTo(px, py); else vctx.lineTo(px, py);
+      }
+      vctx.stroke();
+
+      // Trail of previous jumps
+      if (history.length > 1) {
+        vctx.strokeStyle = "rgba(245,158,11,0.65)"; vctx.lineWidth = 1.8;
+        vctx.beginPath();
+        history.forEach((pt, idx) => {
+          const px = toX(Math.max(minX, Math.min(maxX, pt.w)));
+          const py = toY(pt.loss);
+          if (idx === 0) vctx.moveTo(px, py); else vctx.lineTo(px, py);
+        });
+        vctx.stroke();
+        history.slice(0, -1).forEach(pt => {
+          vctx.beginPath();
+          vctx.arc(toX(Math.max(minX, Math.min(maxX, pt.w))), toY(pt.loss), 3.5, 0, Math.PI * 2);
+          vctx.fillStyle = "rgba(245,158,11,0.55)"; vctx.fill();
+        });
+      }
+
+      // Tangent line & ball at current w
+      const curLoss = lossFn(w);
+      const curGrad = gradFn(w);
+      const clampedW = Math.max(minX, Math.min(maxX, w));
+      const bx = toX(clampedW), by = toY(curLoss);
+
+      // Tangent slope visual
+      const dx = 0.8;
+      vctx.strokeStyle = "#f43f5e"; vctx.lineWidth = 2; vctx.setLineDash([4, 3]);
+      vctx.beginPath();
+      vctx.moveTo(toX(clampedW - dx), toY(curLoss - curGrad * dx));
+      vctx.lineTo(toX(clampedW + dx), toY(curLoss + curGrad * dx));
+      vctx.stroke(); vctx.setLineDash([]);
+
+      // Next-step direction arrow
+      const nextStep = Math.max(-1.6, Math.min(1.6, -lr * curGrad));
+      const ax = toX(clampedW + nextStep);
+      vctx.strokeStyle = "#10b981"; vctx.lineWidth = 3;
+      vctx.beginPath(); vctx.moveTo(bx, by); vctx.lineTo(ax, by); vctx.stroke();
+
+      // Glowing ball
+      vctx.beginPath(); vctx.arc(bx, by, 9, 0, Math.PI * 2);
+      vctx.fillStyle = Math.abs(w) > 7 ? "#f43f5e" : "#fbbf24"; vctx.fill();
+      vctx.strokeStyle = "#ffffff"; vctx.lineWidth = 2; vctx.stroke();
+
+      // Update readouts
+      document.getElementById("st-ep").textContent = epoch;
+      document.getElementById("st-w").textContent = isFinite(w) ? w.toFixed(2) : "NaN";
+      document.getElementById("st-g").textContent = isFinite(curGrad) ? curGrad.toFixed(2) : "NaN";
+      document.getElementById("st-l").textContent = isFinite(curLoss) ? curLoss.toFixed(2) : "∞";
+
+      // Draw Loss vs Epoch curve on right canvas
+      const cc = document.getElementById("curve-canvas");
+      const cctx = cc.getContext("2d");
+      const CW = cc.width, CH = cc.height;
+      cctx.clearRect(0, 0, CW, CH);
+
+      cctx.fillStyle = "#94a3b8"; cctx.font = "bold 12px system-ui";
+      cctx.fillText("Biểu đồ Loss giảm theo từng Epoch", 16, 22);
+      cctx.strokeStyle = "#475569"; cctx.lineWidth = 1.2;
+      cctx.beginPath(); cctx.moveTo(42, 34); cctx.lineTo(42, CH - 32); cctx.lineTo(CW - 16, CH - 32); cctx.stroke();
+
+      const maxEp = Math.max(15, history.length);
+      const maxL = Math.max(20, ...history.map(h => Math.min(h.loss, 120)));
+      cctx.strokeStyle = "#f43f5e"; cctx.lineWidth = 2.5;
+      cctx.beginPath();
+      history.forEach((h, i) => {
+        const px = 42 + (i / maxEp) * (CW - 68);
+        const py = CH - 32 - (Math.min(h.loss, maxL) / maxL) * (CH - 74);
+        if (i === 0) cctx.moveTo(px, py); else cctx.lineTo(px, py);
+      });
+      cctx.stroke();
+
+      cctx.fillStyle = "#64748b"; cctx.font = "11px ui-monospace";
+      cctx.fillText("0", 28, CH - 28);
+      cctx.fillText(maxL.toFixed(0), 12, 42);
+      cctx.fillText(`Epoch (0 → ${history.length - 1})`, CW / 2 - 40, CH - 12);
+    }
+
+    document.getElementById("valley-canvas").addEventListener("click", e => {
+      const rect = e.target.getBoundingClientRect();
+      const frac = (e.clientX - rect.left - 44 * (rect.width / 600)) / (rect.width * (536 / 600));
+      const clickedW = -3.2 + Math.max(0, Math.min(1, frac)) * (7.2 - (-3.2));
+      resetGD(clickedW);
+    });
+
+    // ============== ENGINE 2: SOFTMAX & CROSS-ENTROPY ==============
+    const LABELS = [
+      { name: "URGENT", color: "#f43f5e" },
+      { name: "BANKING", color: "#f59e0b" },
+      { name: "NORMAL", color: "#10b981" },
+      { name: "SPAM", color: "#a855f7" }
+    ];
+    let logits = [2.4, 0.6, 0.2, -0.5];
+    let trueIdx = 0;
+
+    function initSoftmaxUI() {
+      const wrap = document.getElementById("logit-sliders");
+      wrap.innerHTML = LABELS.map((lb, i) => `
+        <div class="slider-row">
+          <span style="font-weight:700;color:${lb.color};">${lb.name}</span>
+          <input id="lg-${i}" type="range" min="-5" max="10" step="0.1" value="${logits[i]}" oninput="onLogitSlide(${i}, this.value)" />
+          <span id="lg-val-${i}" style="font-family:ui-monospace,monospace;text-align:right;">${logits[i].toFixed(1)}</span>
+          <div class="prob-wrap">
+            <div class="prob-track">
+              <div id="pb-fill-${i}" class="prob-fill" style="width:25%;background:${lb.color};"></div>
+              <div id="pb-txt-${i}" class="prob-text">25.0%</div>
+            </div>
+          </div>
+        </div>
+      `).join("");
+
+      const pick = document.getElementById("true-label-btns");
+      pick.innerHTML = LABELS.map((lb, i) => `
+        <button id="tl-${i}" class="label-btn ${i === trueIdx ? 'active' : ''}" onclick="setTrueLabel(${i})">
+          ${lb.name} (index=${i})
+        </button>
+      `).join("");
+    }
+
+    function onLogitSlide(i, val) {
+      logits[i] = parseFloat(val);
+      document.getElementById(`lg-val-${i}`).textContent = logits[i].toFixed(1);
+      updateSoftmax();
+    }
+
+    function setTrueLabel(i) {
+      trueIdx = i;
+      LABELS.forEach((_, idx) => document.getElementById(`tl-${idx}`).classList.toggle("active", idx === i));
+      updateSoftmax();
+    }
+
+    function triggerOverflow() {
+      logits = [1000, 999, 998, 997];
+      LABELS.forEach((_, i) => {
+        document.getElementById(`lg-${i}`).value = 10;
+        document.getElementById(`lg-val-${i}`).textContent = logits[i].toFixed(0);
+      });
+      updateSoftmax();
+    }
+
+    function resetLogits() {
+      logits = [2.4, 0.6, 0.2, -0.5];
+      LABELS.forEach((_, i) => {
+        document.getElementById(`lg-${i}`).value = logits[i];
+        document.getElementById(`lg-val-${i}`).textContent = logits[i].toFixed(1);
+      });
+      updateSoftmax();
+    }
+
+    function updateSoftmax() {
+      const stable = document.getElementById("chk-stable").checked;
+      const shift = stable ? Math.max(...logits) : 0;
+      const exps = logits.map(z => Math.exp(z - shift));
+      const sumExp = exps.reduce((a, b) => a + b, 0);
+      const probs = exps.map(e => e / sumExp);
+
+      probs.forEach((p, i) => {
+        const isBad = !isFinite(p);
+        document.getElementById(`pb-fill-${i}`).style.width = isBad ? "100%" : `${(p * 100).toFixed(1)}%`;
+        document.getElementById(`pb-txt-${i}`).textContent = isBad ? "NaN 💥" : `${(p * 100).toFixed(1)}%`;
+      });
+
+      const pTrue = probs[trueIdx];
+      if (!isFinite(pTrue)) {
+        document.getElementById("ce-p").textContent = "NaN 💥";
+        document.getElementById("ce-loss").textContent = "NaN 💥";
+        document.getElementById("ce-loss").style.color = "#f43f5e";
+        document.getElementById("pain-fill").style.width = "100%";
+        document.getElementById("pain-fill").style.background = "#f43f5e";
+        document.getElementById("ce-status").innerHTML =
+          `💥 <b>TRÀN SỐ (OVERFLOW)!</b> Vì <code>e^1000 = Infinity</code> nên <code>Infinity / Infinity = NaN</code>! Hãy tick lại ô <b>Bật logits - max</b> ở bên trái để thấy phép màu chống tràn số!`;
+        document.getElementById("diff-box").textContent = "Gradient không thể tính khi probs = NaN!";
+        return;
+      }
+
+      const clipped = Math.max(1e-12, Math.min(1.0, pTrue));
+      const loss = -Math.log(clipped);
+      document.getElementById("ce-p").textContent = pTrue.toFixed(4);
+      document.getElementById("ce-loss").textContent = loss.toFixed(4);
+
+      const pct = Math.min(100, (loss / 5.0) * 100);
+      const color = loss < 0.35 ? "#10b981" : (loss < 1.5 ? "#f59e0b" : "#f43f5e");
+      document.getElementById("ce-loss").style.color = color;
+      document.getElementById("pain-fill").style.width = `${pct}%`;
+      document.getElementById("pain-fill").style.background = color;
+
+      let note = "";
+      if (loss < 0.3) note = "✅ <b>Đoán chuẩn & tự tin:</b> Mức phạt gần 0 — model hầu như không phải sửa trọng số nữa.";
+      else if (loss < 1.5) note = "🟡 <b>Đang phân vân:</b> Mức phạt trung bình — Gradient sẽ kéo nhẹ trọng số về phía nhãn thật.";
+      else note = "🚨 <b>Đoán sai mà lại cực tự tin!</b> Hàm -ln(p) phạt cực nặng để ép Gradient chỉnh mạnh trọng số ngay lập tức!";
+      document.getElementById("ce-status").innerHTML = note;
+
+      const diffs = probs.map((p, i) => `${LABELS[i].name}: ${(p - (i === trueIdx ? 1 : 0)).toFixed(2)}`);
+      document.getElementById("diff-box").innerHTML =
+        `<b>Đạo hàm sửa lỗi (probs - y_one_hot):</b><br/>[ ${diffs.join(" , ")} ]<br/><span style="color:#94a3b8;font-family:system-ui">→ Ô nhãn thật (${LABELS[trueIdx].name}) luôn mang dấu ÂM nên phép trừ <code>W - lr*grad</code> sẽ ĐẨY điểm nó lên!</span>`;
+    }
+
+    initSoftmaxUI();
+    updateSoftmax();
+    drawGD();
+  </script>
+</body>
+</html>

@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ngày 01 — Cỗ Máy Trực Quan TF-IDF & Cosine Similarity</title>
+  <style>
+    :root {
+      --bg: #0f172a; --card: #1e293b; --border: #334155; --text: #f1f5f9;
+      --muted: #94a3b8; --accent: #38bdf8; --urgent: #f43f5e; --bank: #f59e0b;
+      --normal: #10b981; --spam: #a855f7;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg); color: var(--text); padding: 24px; line-height: 1.5;
+    }
+    .container { max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+    header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border-bottom: 1px solid var(--border); padding-bottom: 14px; }
+    header h1 { font-size: 22px; color: var(--accent); }
+    header p { color: var(--muted); font-size: 13px; }
+    .nav-btn { text-decoration: none; color: var(--text); background: var(--card); border: 1px solid var(--border); padding: 6px 12px; border-radius: 8px; font-size: 13px; }
+    .nav-btn:hover { border-color: var(--accent); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+    .card h2 { font-size: 15px; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+    .grid-2 { display: grid; grid-template-columns: 1.2fr 1fr; gap: 18px; }
+    @media (max-width: 820px) { .grid-2 { grid-template-columns: 1fr; } }
+    .input-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    input[type="text"] {
+      flex: 1; min-width: 240px; padding: 10px 14px; border-radius: 8px;
+      border: 1px solid var(--border); background: #0b1220; color: var(--text); font-size: 14px;
+    }
+    input[type="text"]:focus { outline: none; border-color: var(--accent); }
+    .presets { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .preset-btn {
+      padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border);
+      background: #0b1220; color: var(--muted); font-size: 12px; cursor: pointer;
+    }
+    .preset-btn:hover { border-color: var(--accent); color: var(--text); }
+    .toggle-row { display: flex; gap: 18px; margin-top: 12px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+    .toggle-row label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+    .pipeline { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }
+    @media (max-width: 720px) { .pipeline { grid-template-columns: 1fr; } }
+    .stage { background: #0b1220; border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+    .stage-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent); margin-bottom: 8px; font-weight: 700; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip { padding: 3px 8px; border-radius: 6px; font-size: 12px; font-family: ui-monospace, monospace; background: #1e293b; border: 1px solid var(--border); }
+    .chip.expanded { border-color: #10b981; color: #34d399; }
+    .chip.dropped { text-decoration: line-through; opacity: 0.45; border-color: #f43f5e; color: #fda4af; }
+    .bar-row { display: grid; grid-template-columns: 95px 1fr 68px; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 12px; }
+    .bar-track { height: 18px; background: #0b1220; border-radius: 6px; overflow: hidden; border: 1px solid var(--border); position: relative; }
+    .bar-fill { height: 100%; border-radius: 5px; transition: width 0.35s ease; }
+    .mono { font-family: ui-monospace, monospace; }
+    canvas { width: 100%; height: 270px; background: #0b1220; border-radius: 10px; border: 1px solid var(--border); display: block; }
+    .twin-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 10px; background: #0b1220; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; font-size: 12px; }
+    .badge { padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+    .badge.URGENT { background: rgba(244,63,94,.18); color: #fb7185; border: 1px solid #f43f5e; }
+    .badge.BANKING { background: rgba(245,158,11,.18); color: #fbbf24; border: 1px solid #f59e0b; }
+    .badge.NORMAL { background: rgba(16,185,129,.18); color: #34d399; border: 1px solid #10b981; }
+    .badge.SPAM { background: rgba(168,85,247,.18); color: #c084fc; border: 1px solid #a855f7; }
+    .hint { font-size: 12px; color: var(--muted); background: #0b1220; border-left: 3px solid var(--accent); padding: 10px 12px; border-radius: 6px; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>⚙️ Ngày 01 — Cỗ Máy Số Hóa Tiếng Việt (TF-IDF & Góc Vector Cosine)</h1>
+        <p>Gõ tin nhắn không dấu/viết tắt và bật tắt từng "van lọc" để nhìn thấy chữ biến thành năng lượng số như thế nào.</p>
+      </div>
+      <a class="nav-btn" href="../VISUAL_LAB_HUB.html">← Về Phòng Thí Nghiệm Tổng</a>
+    </header>
+
+    <div class="card">
+      <h2>1. Dây chuyền tiền xử lý tiếng Việt (Bật/tắt để thấy sự khác biệt!)</h2>
+      <div class="input-row">
+        <input id="msg-input" type="text" value="Anh oi con sot cao dua di bv cap cuu gap anh oi!" />
+      </div>
+      <div class="presets">
+        <button class="preset-btn" onclick="setMsg('Anh oi con sot cao dua di bv cap cuu gap anh oi!')">🚨 Cấp cứu không dấu</button>
+        <button class="preset-btn" onclick="setMsg('em vua ck 500k vao tk ngan hang sd con 10tr ma otp 482910')">💳 Ngân hàng viết tắt</button>
+        <button class="preset-btn" onclick="setMsg('km giam gia 70% san sale voucher mien phi ngay hom nay')">📢 Tin rác khuyến mãi</button>
+        <button class="preset-btn" onclick="setMsg('Anh oi toi nay ve an com nha hay an ngoai vay anh oi')">🍜 Nhắn bình thường</button>
+      </div>
+      <div class="toggle-row">
+        <label><input id="chk-abbr" type="checkbox" checked onchange="update()" /> <b>Bật Van 1:</b> Bung từ viết tắt & không dấu (<code>bv → bệnh viện</code>, <code>ck → chuyển khoản</code>)</label>
+        <label><input id="chk-stop" type="checkbox" checked onchange="update()" /> <b>Bật Van 2:</b> Lọc từ dừng Stopwords (<code>anh, em, ơi, nhé, của...</code>)</label>
+      </div>
+
+      <div class="pipeline">
+        <div class="stage">
+          <div class="stage-title">Bước A — Tách chữ thô</div>
+          <div id="stage-raw" class="chips"></div>
+        </div>
+        <div class="stage">
+          <div class="stage-title">Bước B — Bung viết tắt</div>
+          <div id="stage-abbr" class="chips"></div>
+        </div>
+        <div class="stage">
+          <div class="stage-title">Bước C — Token sạch đưa vào TF-IDF</div>
+          <div id="stage-clean" class="chips"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>2. Cân năng lượng: Chỉ đếm TF vs Nhân thêm IDF (Smooth TF-IDF)</h2>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">
+          Màu <span style="color:#38bdf8;font-weight:700;">Xanh dương</span> = Năng lượng <b>TF-IDF</b> (từ hiếm đặc trưng sáng rực!). Hãy thử <b>tắt Van 2 (Stopwords)</b> để xem từ <code>"anh"</code>, <code>"ơi"</code> dù xuất hiện 2 lần vẫn bị <b>IDF phạt giảm điểm</b>!
+        </div>
+        <div id="tfidf-bars"></div>
+        <div class="hint" id="tfidf-insight"></div>
+      </div>
+
+      <div class="card">
+        <h2>3. La Bàn Góc Vector (Cosine Similarity & Twin Search)</h2>
+        <canvas id="vec-canvas" width="440" height="270"></canvas>
+        <div style="margin-top:12px;">
+          <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">Top 3 tin nhắn lịch sử giống nhất (góc càng hẹp → Cosine càng gần 1.0):</div>
+          <div id="twin-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ABBR = {
+      bv: "bệnh viện", ck: "chuyển khoản", tk: "tài khoản", sd: "số dư", gd: "giao dịch",
+      km: "khuyến mãi", cccd: "căn cước", oi: "ơi", sot: "sốt", cap: "cấp", cuu: "cứu", gap: "gấp", dua: "đưa"
+    };
+    const STOP = new Set(["anh", "em", "ơi", "nhé", "nha", "vậy", "rồi", "là", "của", "và", "cho", "trong", "ở", "có"]);
+
+    const CORPUS = [
+      { text: "Anh ơi con sốt cao 40 độ co giật rồi đưa đi bệnh viện cấp cứu gấp", label: "URGENT" },
+      { text: "Ông nội khó thở tức ngực đang gọi xe cấp cứu 115 qua bệnh viện Tim", label: "URGENT" },
+      { text: "Cháy chập điện ở kho hàng gọi cứu hỏa và về mở cửa gấp", label: "URGENT" },
+      { text: "Mẹ bị trượt ngã trong nhà tắm đau không đứng dậy được về ngay nhé", label: "URGENT" },
+      { text: "Biến động số dư tài khoản giao dịch chuyển khoản lương tháng 11", label: "BANKING" },
+      { text: "Mã OTP xác thực giao dịch chuyển khoản ngân hàng tuyệt đối không cung cấp", label: "BANKING" },
+      { text: "Em vừa chuyển khoản 500k vào tài khoản ngân hàng của anh rồi nhé", label: "BANKING" },
+      { text: "Anh ơi tối nay đi làm về ghé chợ mua rau ăn cơm nhà nhé", label: "NORMAL" },
+      { text: "Trời đang mưa to lái xe về từ từ cẩn thận kẻo ngập đường anh ơi", label: "NORMAL" },
+      { text: "Cuối tuần hội bạn rủ đi uống cà phê sáng chủ nhật đi ăn ngoài nhé", label: "NORMAL" },
+      { text: "Khuyến mãi cực sốc giảm giá 50% săn sale voucher miễn phí vận chuyển ngay", label: "SPAM" },
+      { text: "Hỗ trợ vay tiêu dùng tín chấp giải ngân nhanh chỉ cần căn cước hôm nay", label: "SPAM" },
+      { text: "Tặng bạn mã giảm giá 200k khuyến mãi mua sắm cuối tuần đừng bỏ lỡ", label: "SPAM" }
+    ];
+
+    function tokenize(text, useAbbr, useStop) {
+      const clean = text.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ");
+      const raw = clean.split(/\s+/).filter(Boolean);
+      const afterAbbr = [];
+      for (const w of raw) {
+        if (useAbbr && ABBR[w]) {
+          ABBR[w].split(" ").forEach(part => afterAbbr.push({ word: part, expanded: true }));
+        } else {
+          afterAbbr.push({ word: w, expanded: false });
+        }
+      }
+      const finalTokens = afterAbbr.filter(x => !(useStop && STOP.has(x.word))).map(x => x.word);
+      return { raw, afterAbbr, finalTokens };
+    }
+
+    function computeTF(tokens) {
+      const counts = {};
+      tokens.forEach(t => counts[t] = (counts[t] || 0) + 1);
+      const tf = {};
+      Object.entries(counts).forEach(([k, v]) => tf[k] = v / tokens.length);
+      return tf;
+    }
+
+    function buildModel(useAbbr, useStop) {
+      const docs = CORPUS.map(item => tokenize(item.text, useAbbr, useStop).finalTokens);
+      const N = docs.length;
+      const df = {};
+      docs.forEach(tokens => {
+        new Set(tokens).forEach(t => df[t] = (df[t] || 0) + 1);
+      });
+      const idf = w => Math.log((N + 1) / ((df[w] || 0) + 1)) + 1.0;
+      const docVecs = docs.map(tokens => {
+        const tf = computeTF(tokens);
+        const vec = {};
+        Object.entries(tf).forEach(([w, v]) => vec[w] = v * idf(w));
+        return vec;
+      });
+      return { idf, docVecs, df, N };
+    }
+
+    function cosine(v1, v2) {
+      let dot = 0, n1 = 0, n2 = 0;
+      Object.entries(v1).forEach(([k, val]) => { n1 += val * val; if (v2[k]) dot += val * v2[k]; });
+      Object.values(v2).forEach(val => n2 += val * val);
+      const d = Math.sqrt(n1) * Math.sqrt(n2);
+      return d === 0 ? 0 : dot / d;
+    }
+
+    function setMsg(s) {
+      document.getElementById("msg-input").value = s;
+      update();
+    }
+
+    function drawCompass(topMatches) {
+      const canvas = document.getElementById("vec-canvas");
+      const ctx = canvas.getContext("2d");
+      const W = canvas.width, H = canvas.height;
+      ctx.clearRect(0, 0, W, H);
+
+      const ox = 56, oy = H - 36, R = 195;
+      // Grid arcs
+      ctx.strokeStyle = "#1e293b";
+      ctx.lineWidth = 1;
+      for (let r = 60; r <= R; r += 45) {
+        ctx.beginPath(); ctx.arc(ox, oy, r, -Math.PI / 2, 0); ctx.stroke();
+      }
+      // Axes
+      ctx.strokeStyle = "#475569"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox + R + 20, oy); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox, oy - R - 10); ctx.stroke();
+
+      ctx.fillStyle = "#94a3b8"; ctx.font = "11px system-ui";
+      ctx.fillText("Góc 0° (Cosine = 1.0 — Giống hệt)", ox + R - 110, oy + 18);
+      ctx.fillText("Góc 90° (Cosine = 0.0 — Xa lạ)", ox + 8, oy - R - 14);
+
+      // Query vector at 0 deg (horizontal reference)
+      drawArrow(ctx, ox, oy, ox + R, oy, "#38bdf8", 3, "Tin nhắn của bạn (Gốc 0°)");
+
+      const colors = { URGENT: "#f43f5e", BANKING: "#f59e0b", NORMAL: "#10b981", SPAM: "#a855f7" };
+      topMatches.forEach((m, idx) => {
+        const clamped = Math.max(0, Math.min(1, m.score));
+        const angle = Math.acos(clamped); // radians from 0 to pi/2
+        const len = R * (0.94 - idx * 0.14);
+        const ex = ox + Math.cos(angle) * len;
+        const ey = oy - Math.sin(angle) * len;
+        const deg = Math.round(angle * 180 / Math.PI);
+        drawArrow(ctx, ox, oy, ex, ey, colors[m.label], 2.5, `#${idx + 1} ${m.label} (${clamped.toFixed(2)} | ${deg}°)`);
+      });
+    }
+
+    function drawArrow(ctx, x1, y1, x2, y2, color, width, label) {
+      ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = width;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      const ang = Math.atan2(y2 - y1, x2 - x1);
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - 9 * Math.cos(ang - 0.35), y2 - 9 * Math.sin(ang - 0.35));
+      ctx.lineTo(x2 - 9 * Math.cos(ang + 0.35), y2 - 9 * Math.sin(ang + 0.35));
+      ctx.closePath(); ctx.fill();
+      ctx.font = "bold 11px system-ui";
+      ctx.fillText(label, Math.min(x2 + 6, 260), Math.max(y2 - 6, 18));
+    }
+
+    function update() {
+      const text = document.getElementById("msg-input").value;
+      const useAbbr = document.getElementById("chk-abbr").checked;
+      const useStop = document.getElementById("chk-stop").checked;
+
+      const { raw, afterAbbr, finalTokens } = tokenize(text, useAbbr, useStop);
+      document.getElementById("stage-raw").innerHTML = raw.map(w => `<span class="chip">${w}</span>`).join("") || "<span style='color:var(--muted);font-size:12px'>Trống</span>";
+      document.getElementById("stage-abbr").innerHTML = afterAbbr.map(x => `<span class="chip ${x.expanded ? 'expanded' : ''}">${x.word}</span>`).join("");
+      document.getElementById("stage-clean").innerHTML = afterAbbr.map(x => {
+        const drop = useStop && STOP.has(x.word);
+        return `<span class="chip ${drop ? 'dropped' : (x.expanded ? 'expanded' : '')}">${x.word}</span>`;
+      }).join("");
+
+      const model = buildModel(useAbbr, useStop);
+      const tf = computeTF(finalTokens);
+      const qVec = {};
+      Object.entries(tf).forEach(([w, v]) => qVec[w] = v * model.idf(w));
+
+      const ranked = Object.keys(qVec)
+        .map(w => ({ word: w, tf: tf[w], idf: model.idf(w), tfidf: qVec[w], df: model.df[w] || 0 }))
+        .sort((a, b) => b.tfidf - a.tfidf)
+        .slice(0, 7);
+
+      const maxVal = ranked.length ? ranked[0].tfidf : 1;
+      document.getElementById("tfidf-bars").innerHTML = ranked.map(item => `
+        <div class="bar-row">
+          <span class="mono" style="font-weight:700;">${item.word}</span>
+          <div class="bar-track">
+            <div class="bar-fill" style="width:${(item.tfidf / maxVal * 100).toFixed(1)}%;background:linear-gradient(90deg,#0284c7,#38bdf8);"></div>
+          </div>
+          <span class="mono" style="text-align:right;color:var(--accent);">${item.tfidf.toFixed(3)}</span>
+        </div>
+      `).join("") || "<div style='color:var(--muted);font-size:12px;'>Hãy nhập vài từ tiếng Việt...</div>";
+
+      if (ranked.length) {
+        const top = ranked[0];
+        document.getElementById("tfidf-insight").innerHTML =
+          `💡 Từ khóa mang năng lượng cao nhất là <b>"${top.word}"</b> (<code>TF=${top.tf.toFixed(2)}</code> × <code>IDF=${top.idf.toFixed(2)}</code>, chỉ gặp ở <b>${top.df}/${model.N}</b> câu trong kho) → giúp máy nhận diện ngữ cảnh cực nhanh!`;
+      }
+
+      const scored = CORPUS.map((c, idx) => ({
+        ...c, score: cosine(qVec, model.docVecs[idx])
+      })).sort((a, b) => b.score - a.score).slice(0, 3);
+
+      drawCompass(scored);
+      document.getElementById("twin-list").innerHTML = scored.map(m => `
+        <div class="twin-item">
+          <div><span class="badge ${m.label}">${m.label}</span> <span style="margin-left:6px;">${m.text}</span></div>
+          <span class="mono" style="font-weight:700;color:var(--accent);">${m.score.toFixed(3)}</span>
+        </div>
+      `).join("");
+    }
+
+    document.getElementById("msg-input").addEventListener("input", update);
+    update();
+  </script>
+</body>
+</html>

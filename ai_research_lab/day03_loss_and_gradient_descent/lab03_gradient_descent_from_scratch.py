@@ -25,19 +25,16 @@ def softmax(logits: np.ndarray) -> np.ndarray:
     3. Chia từng phần tử cho TỔNG của chính hàng đó (cũng giữ nguyên 2 chiều).
     """
 
-    rows, cols = logits.shape
-    row_max = []
-    for row in rows:
-        row_max.append(np.max(logits[row:, :]))
+    # 1. Tìm max của từng hàng (axis=1) và giữ nguyên 2 chiều (N, 1) để trừ từng hàng nhờ Broadcasting
+    row_max = np.max(logits, axis=1, keepdims=True)
+    shifted = logits - row_max
 
+    # 2. Lấy e^x cho từng phần tử (lúc này số mũ lớn nhất <= 0 nên không bao giờ tràn inf)
+    exp_scores = np.exp(shifted)
 
-
-
-
-
-    shape = logits.shape
-
-    raise NotImplementedError("Hãy hoàn thiện TODO 1")
+    # 3. Chia mỗi phần tử cho tổng của chính hàng đó (N, 1) -> tổng xác suất mỗi hàng = 1.0
+    row_sums = np.sum(exp_scores, axis=1, keepdims=True)
+    return exp_scores / row_sums
 
 
 def compute_cross_entropy_loss(probs: np.ndarray, y_true_idx: np.ndarray) -> float:
@@ -53,7 +50,11 @@ def compute_cross_entropy_loss(probs: np.ndarray, y_true_idx: np.ndarray) -> flo
     2. Kẹp (clip) các xác suất này vào khoảng `[1e-12, 1.0]` để tránh lỗi toán học `ln(0) = -inf`.
     3. Lấy `-mean(ln(...))` và ép kiểu trả về `float` chuẩn Python.
     """
-    raise NotImplementedError("Hãy hoàn thiện TODO 2")
+    n_samples = probs.shape[0]
+    # Fancy Indexing: lấy cùng lúc probs[0, y[0]], probs[1, y[1]], ..., probs[N-1, y[N-1]]
+    correct_probs = probs[np.arange(n_samples), y_true_idx]
+    clipped_probs = np.clip(correct_probs, 1e-12, 1.0)
+    return float(-np.mean(np.log(clipped_probs)))
 
 
 def train_softmax_gd(
@@ -85,7 +86,33 @@ def train_softmax_gd(
            Cập nhật `W` và `b` theo công thức `tham_số_mới = tham_số_cũ - lr * grad`.
     5. Trả về tuple `(W, b, loss_history)`.
     """
-    raise NotImplementedError("Hãy hoàn thiện TODO 3")
+    n_samples, n_features = X_train.shape
+    W = np.zeros((n_features, num_classes), dtype=np.float64)
+    b = np.zeros(num_classes, dtype=np.float64)
+
+    # Tạo ma trận One-Hot (N x C): mỗi hàng i đánh dấu 1.0 tại đúng cột nhãn thật y_train_idx[i]
+    y_one_hot = np.zeros((n_samples, num_classes), dtype=np.float64)
+    y_one_hot[np.arange(n_samples), y_train_idx] = 1.0
+
+    loss_history: list[float] = []
+
+    for _ in range(epochs):
+        # Bước 1 (Forward Pass): Dự đoán xác suất & đo mức phạt Cross-Entropy Loss
+        logits = X_train @ W + b
+        probs = softmax(logits)
+        loss = compute_cross_entropy_loss(probs, y_train_idx)
+        loss_history.append(loss)
+
+        # Bước 2 (Backward Pass): Tính độ dốc (Gradient) của Loss theo W và b
+        diff = (probs - y_one_hot) / n_samples
+        grad_W = X_train.T @ diff
+        grad_b = np.sum(diff, axis=0)
+
+        # Bước 3 (Update Step): Bước ngược chiều dốc xuống đáy thung lũng Loss
+        W = W - lr * grad_W
+        b = b - lr * grad_b
+
+    return W, b, loss_history
 
 
 def predict_classes(X: np.ndarray, W: np.ndarray, b: np.ndarray) -> np.ndarray:

@@ -7,7 +7,7 @@
 
 ---
 
-## 2. Tiến độ hiện tại (Cập nhật: 27/11/2026)
+## 2. Tiến độ hiện tại (Cập nhật: 30/11/2026)
 
 ### ✅ Đã hoàn thành
 - **Bài 1 – 12:** Python cơ bản, JSON, Pydantic, HTTP Client, FastAPI CRUD + `pytest` (`main.py`, `test_main.py` — 8/8 pass).
@@ -28,15 +28,18 @@
 
 ---
 
-### ⏳ Đang làm (Cập nhật: 27/11/2026)
+### ⏳ Đang làm (Cập nhật: 30/11/2026)
 1. **Phòng thí nghiệm Tự Train AI & Nghiên cứu trình TS. Bùi Thanh Hùng (`ai_research_lab/` + `research_thay_hung/`):**
    - Đã tổng hợp toàn bộ công trình nghiên cứu của thầy trong [research_thay_hung/README.md](research_thay_hung/README.md).
    - **Lộ trình 14 ngày hiểu bản chất lý thuyết & tự train model:** Theo dõi tại [ai_research_lab/PROGRESS_TRACKER.md](ai_research_lab/PROGRESS_TRACKER.md).
+   - **Sổ tay cú pháp tra cứu nhanh:** [docs/PYTHON_VS_KOTLIN_CHEATSHEET.md](docs/PYTHON_VS_KOTLIN_CHEATSHEET.md) *(đối chiếu đầy đủ cú pháp Kotlin ↔ Python / NumPy / Pandas / FastAPI)*.
+   - **Bảo tàng mô phỏng web trực quan (chạy offline):** [ai_research_lab/VISUAL_LAB_HUB.html](ai_research_lab/VISUAL_LAB_HUB.html) *(mở trực tiếp trên trình duyệt: Ngày 01 TF-IDF, Ngày 02 Decision Boundary & Confusion Matrix, Ngày 03 Gradient Descent & Softmax)*.
    - **✅ Đã hoàn thành Ngày 01 (`day01_tfidf_and_vn_text`):** Pass 100% `lab01_tfidf_from_scratch.py` (ma trận TF-IDF `48 x 484`, Twin Search câu không dấu khớp Top-3 `[URGENT]`, Top-1 `score=0.709`).
    - **✅ Đã hoàn thành Ngày 02 (`day02_ml_classifiers_and_metrics`):** Pass 100% `lab02_ml_classifiers.py` — **Linear SVM vô địch** (`Test Acc=83.3%`, `Macro-F1=0.831`, `URGENT Recall=100%`), Logistic Regression (`Macro-F1=0.757`), Random Forest Overfitting (`Train 100% / Test 33.3%`).
-   - **⏳ Đang làm bài tập Ngày 03 (`day03_loss_and_gradient_descent`):** Đã xong toàn bộ Lý thuyết Tiết 1 (*Cross-Entropy Loss*) + Tiết 2 (*Gradient Descent*, *Learning Rate*, *3 bước 1 Epoch*, *Softmax Numerical Stability*) & 2 bài Trắc nghiệm. Đang code dở 3 `# TODO` trong `lab03_gradient_descent_from_scratch.py` (đã giải thích chi tiết `axis=1, keepdims=True` cho `TODO 1`, kế tiếp hoàn thiện `TODO 1 -> TODO 3`).
+   - **✅ Đã hoàn thành Ngày 03 (`day03_loss_and_gradient_descent`):** Pass 100% `lab03_gradient_descent_from_scratch.py` bằng NumPy thuần (`0` dòng `sklearn.fit`): Loss giảm mượt `1.3863 -> 0.3831 -> 0.0849`, đạt `Test Acc=83.3%`, `Macro-F1=0.831` ngang ngửa Linear SVM.
+   - **⏳ Kế tiếp — Ngày 04 (`day04_pytorch_mlp_and_backprop`):** Chuyển từ NumPy tự đạo hàm sang PyTorch Tensor, hàm kích hoạt phi tuyến `ReLU`/`GELU`, `loss.backward()` và huấn luyện mạng MLP.
 2. **Kế tiếp lộ trình GenAI & `DriveSafeAI`:**
-   - **Bài 23–25 / Module 4:** Tinh chỉnh ngưỡng `min_score` RAG đạt `5/5`, nối Retrofit từ App `DriveSafeAI` vào Backend thật + `BluetoothCarReceiver` + Dockerize Backend.
+   - **⏳ Đang làm Bài 23 (`docs/THEORY_LESSON23.md` + `docs/visual_lesson23_rag_guardrails.html`):** Đã hoàn thành **Tiết 1** (*Khiên RAG 2 Tầng `RETRIEVAL_GATE` + `LLM_GUARDRAIL`*, hiệu chuẩn `min_score` Vùng Vàng `0.65`, hợp đồng Structured Output `ManualRagResponse` & thiết kế FastAPI Singleton/DI) kèm mô phỏng trực quan & 5 câu Quiz. **Bước kế tiếp:** Sang **Tiết 2** — dựng `lesson23.py` + `test_lesson23.py` (`POST /api/v1/manual/ask`) rồi nối Retrofit từ App `DriveSafeAI` + `BluetoothCarReceiver` + Dockerize Backend.
 
 ---
 
