@@ -7,7 +7,7 @@
 
 ---
 
-## 2. Tiến độ hiện tại (Cập nhật: 30/11/2026)
+## 2. Tiến độ hiện tại (Cập nhật: 01/12/2026)
 
 ### ✅ Đã hoàn thành
 - **Bài 1 – 12:** Python cơ bản, JSON, Pydantic, HTTP Client, FastAPI CRUD + `pytest` (`main.py`, `test_main.py` — 8/8 pass).
@@ -28,7 +28,7 @@
 
 ---
 
-### ⏳ Đang làm (Cập nhật: 30/11/2026)
+### ⏳ Đang làm (Cập nhật: 01/12/2026)
 1. **Phòng thí nghiệm Tự Train AI & Nghiên cứu trình TS. Bùi Thanh Hùng (`ai_research_lab/` + `research_thay_hung/`):**
    - Đã tổng hợp toàn bộ công trình nghiên cứu của thầy trong [research_thay_hung/README.md](research_thay_hung/README.md).
    - **Lộ trình 14 ngày hiểu bản chất lý thuyết & tự train model:** Theo dõi tại [ai_research_lab/PROGRESS_TRACKER.md](ai_research_lab/PROGRESS_TRACKER.md).
@@ -37,9 +37,9 @@
    - **✅ Đã hoàn thành Ngày 01 (`day01_tfidf_and_vn_text`):** Pass 100% `lab01_tfidf_from_scratch.py` (ma trận TF-IDF `48 x 484`, Twin Search câu không dấu khớp Top-3 `[URGENT]`, Top-1 `score=0.709`).
    - **✅ Đã hoàn thành Ngày 02 (`day02_ml_classifiers_and_metrics`):** Pass 100% `lab02_ml_classifiers.py` — **Linear SVM vô địch** (`Test Acc=83.3%`, `Macro-F1=0.831`, `URGENT Recall=100%`), Logistic Regression (`Macro-F1=0.757`), Random Forest Overfitting (`Train 100% / Test 33.3%`).
    - **✅ Đã hoàn thành Ngày 03 (`day03_loss_and_gradient_descent`):** Pass 100% `lab03_gradient_descent_from_scratch.py` bằng NumPy thuần (`0` dòng `sklearn.fit`): Loss giảm mượt `1.3863 -> 0.3831 -> 0.0849`, đạt `Test Acc=83.3%`, `Macro-F1=0.831` ngang ngửa Linear SVM.
-   - **⏳ Kế tiếp — Ngày 04 (`day04_pytorch_mlp_and_backprop`):** Chuyển từ NumPy tự đạo hàm sang PyTorch Tensor, hàm kích hoạt phi tuyến `ReLU`/`GELU`, `loss.backward()` và huấn luyện mạng MLP.
+   - **⏳ Kế tiếp sau Bài 23 — Ngày 04 (`day04_pytorch_mlp_and_backprop`):** Chuyển từ NumPy tự đạo hàm sang PyTorch Tensor, hàm kích hoạt phi tuyến `ReLU`/`GELU`, `loss.backward()` và huấn luyện mạng MLP.
 2. **Kế tiếp lộ trình GenAI & `DriveSafeAI`:**
-   - **⏳ Đang làm Bài 23 (`docs/THEORY_LESSON23.md` + `docs/visual_lesson23_rag_guardrails.html`):** Đã hoàn thành **Tiết 1** (*Khiên RAG 2 Tầng `RETRIEVAL_GATE` + `LLM_GUARDRAIL`*, hiệu chuẩn `min_score` Vùng Vàng `0.65`, hợp đồng Structured Output `ManualRagResponse` & thiết kế FastAPI Singleton/DI) kèm mô phỏng trực quan & 5 câu Quiz. **Bước kế tiếp:** Sang **Tiết 2** — dựng `lesson23.py` + `test_lesson23.py` (`POST /api/v1/manual/ask`) rồi nối Retrofit từ App `DriveSafeAI` + `BluetoothCarReceiver` + Dockerize Backend.
+   - **⏳ Đang code Bài 23 — Tiết 2 (`lesson23.py` + `test_lesson23.py`, WIP):** Đã hoàn thành Tiết 1 + Quiz ôn bài đầu ngày + pass `2/2` test `TODO 1` (`calibrate_min_score`). **Tối về làm tiếp:** dọn `if not ...` ở `TODO 1`, hoàn thiện `TODO 2` (`GeminiManualRagService.ask` — Khiên 2 Tầng), `TODO 3` (`POST /api/v1/manual/ask`), và `TODO 4` (`test_lesson23.py` đạt `6/6 pass`), sau đó chạy thực nghiệm `uv run python lesson23.py` rồi sang **Ngày 04 PyTorch**!
 
 ---
 
