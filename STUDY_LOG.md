@@ -39,7 +39,7 @@
    - **✅ Đã hoàn thành Ngày 03 (`day03_loss_and_gradient_descent`):** Pass 100% `lab03_gradient_descent_from_scratch.py` bằng NumPy thuần (`0` dòng `sklearn.fit`): Loss giảm mượt `1.3863 -> 0.3831 -> 0.0849`, đạt `Test Acc=83.3%`, `Macro-F1=0.831` ngang ngửa Linear SVM.
    - **⏳ Kế tiếp sau Bài 23 — Ngày 04 (`day04_pytorch_mlp_and_backprop`):** Chuyển từ NumPy tự đạo hàm sang PyTorch Tensor, hàm kích hoạt phi tuyến `ReLU`/`GELU`, `loss.backward()` và huấn luyện mạng MLP.
 2. **Kế tiếp lộ trình GenAI & `DriveSafeAI`:**
-   - **⏳ Đang code Bài 23 — Tiết 2 (`lesson23.py` + `test_lesson23.py`, WIP):** Đã hoàn thành Tiết 1 + Quiz ôn bài đầu ngày + pass `2/2` test `TODO 1` (`calibrate_min_score`). **Tối về làm tiếp:** dọn `if not ...` ở `TODO 1`, hoàn thiện `TODO 2` (`GeminiManualRagService.ask` — Khiên 2 Tầng), `TODO 3` (`POST /api/v1/manual/ask`), và `TODO 4` (`test_lesson23.py` đạt `6/6 pass`), sau đó chạy thực nghiệm `uv run python lesson23.py` rồi sang **Ngày 04 PyTorch**!
+   - **⏳ Đang code Bài 23 — Tiết 2 (`lesson23.py` + `test_lesson23.py`, WIP):** Đã hoàn thành cả 3 `# TODO` trong `lesson23.py` (`calibrate_min_score`, Khiên 2 Tầng `GeminiManualRagService.ask`, và FastAPI endpoint `POST /api/v1/manual/ask`), pass **`5/6`** test Bài 23 (`20/21` toàn repo). **Tối về làm tiếp:** hoàn thiện nốt `TODO 4` trong `test_lesson23.py` cho xanh **`6/6`**, dọn nhẹ dòng thừa `EMPTY_LIST`/`is []`/`print` ở `lesson23.py`, chạy thực nghiệm `uv run python lesson23.py` rồi sang **Ngày 04 PyTorch**!
 
 ---
 

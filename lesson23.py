@@ -188,7 +188,7 @@ class GeminiManualRagService:
         chunks, vectors = get_cached_vector_index()
         matches, top_score = retrieve_with_top_score(question, chunks, vectors, top_k=2, min_score=min_score)
         # [TẦNG 1 - RETRIEVAL_GATE]
-        if matches is EMPTY_LIST:
+        if not matches:
             return ManualRagResponse(
                 answered=False,
                 answer_tts="Xin lỗi, sổ tay xe hiện không có thông tin về vấn đề này.",
@@ -198,17 +198,38 @@ class GeminiManualRagService:
 
             )
         else:
-            draft = self._client.models.generate_content(
+            context = "\n\n".join(f"[Đoạn #{m['chunk_id']}] {m['text']}" for m in matches)
+            user_prompt = f"Tài liệu sổ tay xe:\n{context}\n\nCâu hỏi của tài xế: {question}"
+            response = self._client.models.generate_content(
                 model=CHAT_MODEL,
-                system_instruction=MANUAL_GUARDRAIL_SYSTEM_PROMPT,
-                response_mime_type="application/json",
-                response_schema=LlmRagDraft,
-                temperature = 0.0
+                contents=user_prompt,
+                config=types.GenerateContentConfig(
+                    system_instruction=MANUAL_GUARDRAIL_SYSTEM_PROMPT,
+                    response_mime_type="application/json",
+                    response_schema=LlmRagDraft,
+                    temperature=0.0,
+                ),
             )
-            jsonParse =  draft.parsed
+            if isinstance(response.parsed, LlmRagDraft):
+                draft = response.parsed
+            else:
+                draft = LlmRagDraft.model_validate_json(response.text or "{}")
+        if not draft.answered:
+            return ManualRagResponse(
+                answered=False,
+                answer_tts=draft.answer_tts,
+                citations=[],
+                blocked_at="LLM_GUARDRAIL",
+                top_score=top_score,
+            )
 
-
-        raise NotImplementedError("Hãy hoàn thiện TODO 2: GeminiManualRagService.ask")
+        return ManualRagResponse(
+            answered=True,
+            answer_tts=draft.answer_tts,
+            citations=draft.citations,
+            blocked_at="NONE",
+            top_score=top_score,
+        )
 
 
 def get_manual_rag_service() -> ManualRagService:
@@ -240,8 +261,13 @@ def ask_car_manual(
     2. Bắt lỗi `ValueError` (VD thiếu API key) và `raise HTTPException(status_code=500, detail=str(exc))`
        — lưu ý: KHÔNG trả thẳng exception object (sẽ gây lỗi ResponseValidationError!).
     """
-    raise NotImplementedError("Hãy hoàn thiện TODO 3: ask_car_manual endpoint")
-
+    try:
+        answer = service.ask(question=req.question, min_score=req.min_score)
+        return answer
+    except ValueError as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f"Lỗi gọi Gemini: {e}")
 
 # ==============================================================================
 # 6. CHẠY THỰC NGHIỆM THẬT: ĐO ĐIỂM COSINE & HIỆU CHUẨN NGƯỠNG TRÊN EVAL_CASES
