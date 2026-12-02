@@ -7,7 +7,7 @@
 
 ---
 
-## 2. Tiến độ hiện tại (Cập nhật: 01/12/2026)
+## 2. Tiến độ hiện tại (Cập nhật: 02/12/2026)
 
 ### ✅ Đã hoàn thành
 - **Bài 1 – 12:** Python cơ bản, JSON, Pydantic, HTTP Client, FastAPI CRUD + `pytest` (`main.py`, `test_main.py` — 8/8 pass).
@@ -20,6 +20,7 @@
 - **Bài 20:** Embeddings (`gemini-embedding-001`, 3072 chiều) & Semantic Search bằng Cosine Similarity (`lesson20.py`).
 - **Bài 21:** Chunking có gối đầu (`overlap`) & Full RAG Pipeline (`lesson21.py` — lọc ngưỡng `min_score=0.55`, trích dẫn `[Đoạn #...]`, chặn đứng câu hỏi ngoài lề `NGUỒN: []`).
 - **Bài 22:** Local Vector Store (`.json` + `.npy` nhị phân, nạp lại `0 API calls`) & RAG Evaluation tự động (`lesson22.py` — đạt `4/5 (80%)`, phát hiện thực nghiệm ngưỡng `min_score=0.55` để lọt câu *"Giá Bitcoin"* qua tầng Retrieval nhưng bị lớp Guardrail thứ 2 ở Gemini Prompt chặn lại thành công!).
+- **Bài 23:** Khiên RAG 2 Tầng (`RETRIEVAL_GATE` + `LLM_GUARDRAIL`), Hiệu chuẩn ngưỡng khoa học (`calibrate_min_score`: `max_out=0.5558`, `min_in=0.7634` → `optimal_threshold=0.6596`, `safety_margin=±0.1038`) & Đóng gói Production FastAPI `POST /api/v1/manual/ask` dùng Singleton `@lru_cache`, `Protocol` + `Depends`, Structured Output (`LlmRagDraft` → `ManualRagResponse`) & Unit Test mock (`$0` API cost) (`lesson23.py`, `test_lesson23.py` — **`21/21` pytest pass trong `0.35s`**; chạy thật chặn đứng cả *"Giá Bitcoin"* `0.5558` lẫn câu bẫy *"Giá cổ phiếu hãng xe VinFast"* `0.5612` ngay từ Tầng 1!).
 - **Dự án thực chiến `DriveSafeAI` (`~/AndroidStudioProjects/DriveSafeAI` + `backend/`):**
   - **Module 1 (Backend AI):** Hoàn thiện `backend/` (`triage` & `compose-reply`) + `pytest` mock Gemini (5/5 pass).
   - **Module 2 (Android Notification Collector):** `CarNotificationListenerService` + `NotificationBatchDebouncer` (4s, `Mutex`, test bằng VirtualTime) + MVI Dashboard.
@@ -28,7 +29,7 @@
 
 ---
 
-### ⏳ Đang làm (Cập nhật: 01/12/2026)
+### ⏳ Đang làm (Cập nhật: 02/12/2026)
 1. **Phòng thí nghiệm Tự Train AI & Nghiên cứu trình TS. Bùi Thanh Hùng (`ai_research_lab/` + `research_thay_hung/`):**
    - Đã tổng hợp toàn bộ công trình nghiên cứu của thầy trong [research_thay_hung/README.md](research_thay_hung/README.md).
    - **Lộ trình 14 ngày hiểu bản chất lý thuyết & tự train model:** Theo dõi tại [ai_research_lab/PROGRESS_TRACKER.md](ai_research_lab/PROGRESS_TRACKER.md).
@@ -37,9 +38,10 @@
    - **✅ Đã hoàn thành Ngày 01 (`day01_tfidf_and_vn_text`):** Pass 100% `lab01_tfidf_from_scratch.py` (ma trận TF-IDF `48 x 484`, Twin Search câu không dấu khớp Top-3 `[URGENT]`, Top-1 `score=0.709`).
    - **✅ Đã hoàn thành Ngày 02 (`day02_ml_classifiers_and_metrics`):** Pass 100% `lab02_ml_classifiers.py` — **Linear SVM vô địch** (`Test Acc=83.3%`, `Macro-F1=0.831`, `URGENT Recall=100%`), Logistic Regression (`Macro-F1=0.757`), Random Forest Overfitting (`Train 100% / Test 33.3%`).
    - **✅ Đã hoàn thành Ngày 03 (`day03_loss_and_gradient_descent`):** Pass 100% `lab03_gradient_descent_from_scratch.py` bằng NumPy thuần (`0` dòng `sklearn.fit`): Loss giảm mượt `1.3863 -> 0.3831 -> 0.0849`, đạt `Test Acc=83.3%`, `Macro-F1=0.831` ngang ngửa Linear SVM.
-   - **⏳ Kế tiếp sau Bài 23 — Ngày 04 (`day04_pytorch_mlp_and_backprop`):** Chuyển từ NumPy tự đạo hàm sang PyTorch Tensor, hàm kích hoạt phi tuyến `ReLU`/`GELU`, `loss.backward()` và huấn luyện mạng MLP.
+   - **⏳ Đang mở — Ngày 04 (`day04_pytorch_mlp_and_backprop`):** Chuyển từ NumPy tự đạo hàm sang PyTorch Tensor, hàm kích hoạt phi tuyến `ReLU`/`GELU`, `loss.backward()` và huấn luyện mạng MLP.
 2. **Kế tiếp lộ trình GenAI & `DriveSafeAI`:**
-   - **⏳ Đang code Bài 23 — Tiết 2 (`lesson23.py` + `test_lesson23.py`, WIP):** Đã hoàn thành cả 3 `# TODO` trong `lesson23.py` (`calibrate_min_score`, Khiên 2 Tầng `GeminiManualRagService.ask`, và FastAPI endpoint `POST /api/v1/manual/ask`), pass **`5/6`** test Bài 23 (`20/21` toàn repo). **Tối về làm tiếp:** hoàn thiện nốt `TODO 4` trong `test_lesson23.py` cho xanh **`6/6`**, dọn nhẹ dòng thừa `EMPTY_LIST`/`is []`/`print` ở `lesson23.py`, chạy thực nghiệm `uv run python lesson23.py` rồi sang **Ngày 04 PyTorch**!
+   - **✅ Đã hoàn thành Bài 23 (`lesson23.py` + `test_lesson23.py`):** Đạt `21/21` pytest toàn repo + chạy thực nghiệm thật với Gemini thành công 100%.
+   - **⏳ Kế tiếp (`Module 4 DriveSafeAI`):** Nối Retrofit từ App Android `DriveSafeAI` vào Backend thật (`triage`, `compose-reply`, `manual/ask`) + `BluetoothCarReceiver` + Dockerize Backend.
 
 ---
 

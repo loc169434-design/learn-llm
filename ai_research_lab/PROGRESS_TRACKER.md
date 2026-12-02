@@ -5,8 +5,8 @@ Cập nhật file này mỗi khi hoàn thành 1 ngày để giữ mạch kiến 
 ---
 
 ## Trạng Thái Hiện Tại
-- **Ngày đã hoàn thành:** `Ngày 03 — day03_loss_and_gradient_descent` (✅ Hoàn thành Lý thuyết Tiết 1 + Tiết 2, Trắc nghiệm & pass 100% `lab03_gradient_descent_from_scratch.py` bằng NumPy thuần — `Test Acc=83.3%`, `Macro-F1=0.831`) + Sổ tay đối chiếu [PYTHON_VS_KOTLIN_CHEATSHEET.md](../docs/PYTHON_VS_KOTLIN_CHEATSHEET.md).
-- **Bước kế tiếp (30/11/2026):** Ôn chắc 3 đoạn code NumPy của Ngày 03, sau đó mở **Ngày 04 (`day04_pytorch_mlp_and_backprop`)** — chuyển vòng lặp tay `Forward -> Backward -> Update` sang PyTorch Tensor & `loss.backward()`!
+- **Ngày đã hoàn thành:** `Ngày 03 — day03_loss_and_gradient_descent` (✅ Pass 100% `lab03_gradient_descent_from_scratch.py` bằng NumPy thuần — `Test Acc=83.3%`, `Macro-F1=0.831`) + **Bài 23 (`lesson23.py` & `test_lesson23.py`)** (✅ Pass `21/21` pytest, Calibration `optimal_threshold=0.6596`, Khiên 2 Tầng chạy thật 100%).
+- **Đang học (02/12/2026):** `Ngày 04 — day04_pytorch_mlp_and_backprop` (Tiết 1: *Tại sao mô hình tuyến tính đụng trần XOR, Mạng MLP nhiều lớp & Cầu chì phi tuyến `ReLU`/`GELU`* + Web mô phỏng `visual_day04_mlp_relu.html`).
 
 ---
 
@@ -17,7 +17,7 @@ Cập nhật file này mỗi khi hoàn thành 1 ngày để giữ mạch kiến 
 | **Day 01** | `day01_tfidf_and_vn_text` | Tokenization, chuẩn hóa không dấu/viết tắt, công thức gốc `TF`, `IDF`, `TF-IDF` & `Cosine Similarity` | ✅ Hoàn thành | Ma trận TF-IDF `48 x 484`; Twin Search câu không dấu *"anh oi con sot cao dua di bv cap cuu gap"* khớp Top-3 đều `[URGENT]` (Top-1 `score=0.709`). Phát hiện nhiễu IDF từ không dấu chưa chuẩn hóa (`'di'`: `3.7932`). |
 | **Day 02** | `day02_ml_classifiers_and_metrics` | Decision Boundary, Overfitting/Underfitting, Precision / Recall / F1-Score / Confusion Matrix | ✅ Hoàn thành | Split `36 Train / 12 Test` (`384` features, chống Data Leakage). **Linear SVM vô địch:** `Test Acc=83.3%`, `Macro-F1=0.831`, `URGENT Recall=100%` (`3/3`), đoán đúng `3/3` câu mới; Logistic Regression `Macro-F1=0.757`; Random Forest bị Overfitting nặng (`Train 100%` vs `Test 33.3%`, `URGENT Recall=0%`). |
 | **Day 03** | `day03_loss_and_gradient_descent` | Hàm mất mát `Cross-Entropy Loss`, đạo hàm & `Gradient Descent`, vai trò của `Learning Rate` | ✅ Hoàn thành | Model Softmax Regression **tự viết bằng NumPy thuần** (`0` dòng `sklearn.fit`): Loss giảm mượt `1.3863 (Ep 1) -> 0.3831 (Ep 50) -> 0.0849 (Ep 200)`; đạt **`Train Acc=100.0%`, `Test Acc=83.3%`, `Macro-F1=0.831`** (ngang Linear SVM Ngày 02!). Thử nghiệm LR (50 ep): `lr=0.05` bò chậm (`1.3163`), `lr=1.5` mượt (`0.3831`), `lr=50.0` lao cực mạnh (`0.0004`). |
-| **Day 04** | `day04_pytorch_mlp_and_backprop` | PyTorch Tensor, hàm phi tuyến `ReLU`/`GELU`, `Backpropagation` trên GPU Apple Silicon (`mps`) | ⬜ Chưa mở | — |
+| **Day 04** | `day04_pytorch_mlp_and_backprop` | PyTorch Tensor, hàm phi tuyến `ReLU`/`GELU`, `Backpropagation` trên GPU Apple Silicon (`mps`) | ⏳ Đang học Tiết 1 | Đã mở `THEORY_DAY04.md` + `visual_day04_mlp_relu.html` (mô phỏng XOR + ReLU/GELU + Backprop) |
 | **Day 05** | `day05_bigru_and_self_attention` | Thứ tự chuỗi trong `Bi-GRU`, công thức trọng số `Self-Attention` ($\alpha_i$) giải thích từ khóa | ⬜ Chưa mở | — |
 | **Day 06** | `day06_finetune_transformer_vn` | Cơ chế `Transformer` & `Transfer Learning`, tự Fine-tune model tiếng Việt | ⬜ Chưa mở | — |
 | **Day 07** | `day07_model_export_and_latency` | Lượng tử hóa `Quantization`, xuất `.onnx` / `.pt`, đo tốc độ Local (`ms`) vs Cloud API | ⬜ Chưa mở | — |

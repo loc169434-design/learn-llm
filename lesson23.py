@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import os
 from functools import lru_cache
-from pickle import EMPTY_LIST
 from typing import Literal, Protocol
 
 import numpy as np
@@ -91,7 +90,7 @@ def calibrate_min_score(scored_cases: list[dict]) -> dict:
     """
     in_scores = [c["max_score"] for c in scored_cases if c["should_answer"]]
     out_scores = [c["max_score"] for c in scored_cases if c["should_answer"] == False]
-    if in_scores is [] or out_scores is []:
+    if not in_scores or not out_scores:
         raise ValueError("Danh sách rỗng")
     min_in = min(in_scores)
     max_out = max(out_scores)

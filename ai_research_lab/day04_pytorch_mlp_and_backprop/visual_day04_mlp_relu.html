@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ngày 04 — Động Cơ Trực Quan Mạng Nơ-ron MLP, ReLU/GELU & Backpropagation</title>
+  <style>
+    :root {
+      --bg: #0f172a; --card: #1e293b; --border: #334155; --text: #f1f5f9;
+      --muted: #94a3b8; --accent: #38bdf8; --good: #10b981; --warn: #f59e0b; --bad: #f43f5e; --purple: #a78bfa;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--text); padding: 24px; line-height: 1.5; }
+    .container { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+    header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border-bottom: 1px solid var(--border); padding-bottom: 14px; }
+    header h1 { font-size: 22px; color: var(--accent); }
+    header p { color: var(--muted); font-size: 13px; }
+    .nav-btn { text-decoration: none; color: var(--text); background: var(--card); border: 1px solid var(--border); padding: 6px 12px; border-radius: 8px; font-size: 13px; }
+    .nav-btn:hover { border-color: var(--accent); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+    .card h2 { font-size: 16px; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+    .grid-xor { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; align-items: start; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 860px) { .grid-xor, .grid-2 { grid-template-columns: 1fr; } }
+    canvas { width: 100%; background: #0b1220; border-radius: 10px; border: 1px solid var(--border); display: block; }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; padding: 10px 12px; background: #0b1220; border-radius: 10px; border: 1px solid var(--border); }
+    button.btn {
+      padding: 7px 13px; border-radius: 8px; border: 1px solid var(--border);
+      background: #1e293b; color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    button.btn:hover { border-color: var(--accent); }
+    button.btn.primary { background: var(--accent); color: #0b1220; border-color: var(--accent); }
+    button.btn.active { border-color: var(--good); color: #34d399; background: rgba(16,185,129,.15); }
+    button.btn.warn { border-color: var(--warn); color: #fbbf24; background: rgba(245,158,11,.15); }
+    .readout-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+    .stat { background: #0b1220; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; text-align: center; }
+    .stat .k { font-size: 11px; color: var(--muted); }
+    .stat .v { font-size: 17px; font-weight: 800; font-family: ui-monospace, monospace; }
+    .formula-box { margin-top: 10px; padding: 10px 12px; background: #0b1220; border-left: 3px solid var(--accent); border-radius: 6px; font-size: 13px; color: #e2e8f0; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
+    th, td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); font-weight: 600; }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .badge.safe { background: rgba(16,185,129,.18); color: #34d399; }
+    .badge.alert { background: rgba(244,63,94,.18); color: #fda4af; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+    .slider-line { display: flex; align-items: center; gap: 10px; margin: 10px 0; font-size: 13px; }
+    .pulse-steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 10px; }
+    @media (max-width: 720px) { .pulse-steps { grid-template-columns: 1fr; } }
+    .pstep { background: #0b1220; border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-size: 12px; transition: all 0.2s ease; }
+    .pstep.active-fwd { border-color: var(--good); background: rgba(16,185,129,.14); }
+    .pstep.active-bwd { border-color: var(--bad); background: rgba(244,63,94,.14); }
+    .pstep.active-upd { border-color: var(--accent); background: rgba(56,189,248,.14); }
+    .pstep .code { font-family: ui-monospace, monospace; font-weight: 700; color: var(--accent); margin-bottom: 4px; display: block; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>🧠 Ngày 04 — Động Cơ Trực Quan: Mạng Nơ-ron MLP, ReLU/GELU & Backpropagation</h1>
+        <p>Trực tiếp bấm train mạng Nơ-ron chạy thật trên bài toán XOR Ô tô — tắt/bật cầu chì phi tuyến ReLU/GELU để tận mắt thấy vì sao thiếu phi tuyến thì 100 tầng vẫn chỉ là 1 đường thẳng!</p>
+      </div>
+      <a class="nav-btn" href="../VISUAL_LAB_HUB.html">← Về Bảo Tàng Hub</a>
+    </header>
+
+    <!-- PANEL 1: Live XOR Neural Network Playground -->
+    <section class="card">
+      <h2>1. Thử Thách XOR Ô Tô (Xi-nhan × Vô lăng rẽ): Tuyến tính vs MLP + ReLU / GELU</h2>
+      <div class="controls">
+        <span style="font-size:12px;color:var(--muted)">Kiến trúc mạng:</span>
+        <button id="mode-linear" class="btn" onclick="setMode('linear')">❌ Tắt ReLU (2 tầng tuyến tính)</button>
+        <button id="mode-relu" class="btn active" onclick="setMode('relu')">✅ MLP + ReLU (6 nơ-ron ẩn)</button>
+        <button id="mode-gelu" class="btn" onclick="setMode('gelu')">✨ MLP + GELU (Chuẩn Transformer)</button>
+        <span style="flex:1"></span>
+        <button class="btn primary" onclick="trainSteps(25)">▶ Train +25 Epoch</button>
+        <button id="btn-auto" class="btn" onclick="toggleAuto()">⚡ Chạy tự động</button>
+        <button class="btn" onclick="resetNet()">↺ Reset trọng số</button>
+      </div>
+
+      <div class="grid-xor">
+        <div>
+          <canvas id="xorCanvas" width="460" height="340"></canvas>
+          <div class="readout-grid">
+            <div class="stat"><div class="k">Epoch</div><div class="v" id="st-epoch">0</div></div>
+            <div class="stat"><div class="k">BCE Loss</div><div class="v" id="st-loss">0.693</div></div>
+            <div class="stat"><div class="k">Accuracy (4 điểm)</div><div class="v" id="st-acc">50%</div></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="formula-box" id="mode-explain">
+            <strong>MLP + ReLU:</strong> Mỗi nơ-ron ẩn tự bẻ gãy mặt phẳng nhờ khớp <code>max(0, x)</code>, rồi tầng Output ghép các mảnh lại thành một dải cong tách trọn 2 góc Cảnh báo (Đỏ) khỏi 2 góc An toàn (Xanh)!
+          </div>
+
+          <table>
+            <thead>
+              <tr><th>Xi-nhan (x₁)</th><th>Đang rẽ (x₂)</th><th>Tình huống</th><th>Nhãn thật</th><th>AI đoán P(Đỏ)</th></tr>
+            </thead>
+            <tbody id="xor-tbody"></tbody>
+          </table>
+
+          <div class="formula-box" style="margin-top:12px;border-left-color:var(--warn)">
+            💡 <strong>Thí nghiệm bắt buộc phải thử:</strong> Chọn <em>"❌ Tắt ReLU"</em> rồi bấm <strong>Chạy tự động</strong> → dù có tới 2 tầng ma trận <code>W1, W2</code> và train 500 Epoch, ranh giới màu nền <strong>VẪN LÀ 1 ĐƯỜNG THẲNG CỨNG ĐỜ</strong> (Loss kẹt ở 0.693)! Sau đó chuyển sang <strong>MLP + ReLU</strong> hoặc <strong>GELU</strong> → xem nền tự uốn cong chỉ sau ~100 Epoch!
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 2: Activation Function Microscope -->
+    <section class="card">
+      <h2>2. Kính Hiển Vi Cầu Chì Phi Tuyến: Linear vs ReLU vs GELU</h2>
+      <div class="grid-2">
+        <div>
+          <canvas id="actCanvas" width="480" height="230"></canvas>
+          <div class="slider-line">
+            <span style="min-width:110px">Đầu vào <code style="color:var(--accent)">x = <span id="act-x-val">-1.00</span></code></span>
+            <input id="sl-x" type="range" min="-4" max="4" step="0.05" value="-1.0" oninput="drawActivation()" />
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px;justify-content:center">
+          <div class="stat" style="text-align:left;padding:12px">
+            <div class="k">Tuyến tính — f(x) = x (Không bẻ cong → sụp đổ nhiều tầng!)</div>
+            <div class="v" style="color:var(--muted)" id="out-lin">-1.000</div>
+          </div>
+          <div class="stat" style="text-align:left;padding:12px;border-color:rgba(16,185,129,.45)">
+            <div class="k">ReLU(x) = max(0, x) — Gãy gọn tại 0 (nhanh, nhưng âm là chết = 0)</div>
+            <div class="v" style="color:var(--good)" id="out-relu">0.000</div>
+          </div>
+          <div class="stat" style="text-align:left;padding:12px;border-color:rgba(167,139,250,.55)">
+            <div class="k">GELU(x) — Uốn cong mượt (chuẩn BERT / PhoBERT / GPT / Gemini)</div>
+            <div class="v" style="color:var(--purple)" id="out-gelu">-0.159</div>
+          </div>
+          <div class="formula-box" id="act-note" style="margin-top:0">
+            Tại <code>x = -1.00</code>: <strong>ReLU</strong> dập tắt hẳn về <code>0</code> (đạo hàm = 0), trong khi <strong>GELU</strong> vẫn cho lọt nhẹ <code>-0.159</code> nên nơ-ron không bị "chết cứng"!
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 3: 5-Step PyTorch Training Pulse -->
+    <section class="card">
+      <h2>3. Nhịp Đập 5 Dòng Bất Hủ Của PyTorch (Forward → Autograd Backprop → Adam Update)</h2>
+      <div class="controls">
+        <button class="btn primary" onclick="nextPulse()">⏭ Bước tiếp theo trong 1 Epoch</button>
+        <button class="btn" onclick="resetPulse()">↺ Quay lại Bước 1</button>
+        <span id="pulse-summary" style="font-size:13px;color:var(--muted);margin-left:8px">Bấm nút để xem dòng điện Forward (xanh) & Backward Gradient (đỏ) chạy qua mạng!</span>
+      </div>
+      <canvas id="netCanvas" width="980" height="210"></canvas>
+      <div class="pulse-steps" id="pulse-steps">
+        <div class="pstep" id="ps-0"><span class="code">1. optimizer.zero_grad()</span>Xóa sạch đạo hàm cũ trước vòng mới (tránh cộng dồn sai hướng).</div>
+        <div class="pstep" id="ps-1"><span class="code">2. logits = model(X)</span>Forward Pass: tín hiệu đi xuôi từ Input → Hidden + ReLU → Output.</div>
+        <div class="pstep" id="ps-2"><span class="code">3. loss = criterion(logits, y)</span>Đo nỗi đau Cross-Entropy Loss so với nhãn thật.</div>
+        <div class="pstep" id="ps-3"><span class="code">4. loss.backward()</span>Autograd: lan truyền ngược (Chain Rule) tính tự động ∇W₂ rồi ∇W₁!</div>
+        <div class="pstep" id="ps-4"><span class="code">5. optimizer.step()</span>Adam cập nhật toàn bộ trọng số W₁, b₁, W₂, b₂ xuống đáy Loss!</div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // ================= PANEL 1: REAL 2-LAYER MLP ON XOR =================
+    const XOR_DATA = [
+      { x1: 0, x2: 0, y: 0, desc: 'Đi thẳng, tắt xi-nhan' },
+      { x1: 1, x2: 1, y: 0, desc: 'Bật xi-nhan rồi rẽ' },
+      { x1: 0, x2: 1, y: 1, desc: 'Rẽ mà QUÊN xi-nhan!' },
+      { x1: 1, x2: 0, y: 1, desc: 'Bật xi-nhan QUÊN tắt!' }
+    ];
+
+    const H = 6; // Hidden neurons
+    let mode = 'relu';
+    let epoch = 0;
+    let W1 = [], b1 = [], W2 = [], b2 = 0;
+    let autoTimer = null;
+
+    // Seeded deterministic PRNG for clean repeatable teaching demos
+    let seed = 42;
+    function randn() {
+      seed = (seed * 1664525 + 1013904223) % 4294967296;
+      const u1 = Math.max(1e-7, seed / 4294967296);
+      seed = (seed * 1664525 + 1013904223) % 4294967296;
+      const u2 = seed / 4294967296;
+      return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+    }
+
+    function sigmoid(z) { return 1 / (1 + Math.exp(-Math.max(-20, Math.min(20, z)))); }
+    function gelu(x) {
+      const c = Math.sqrt(2 / Math.PI);
+      return 0.5 * x * (1 + Math.tanh(c * (x + 0.044715 * x * x * x)));
+    }
+    function geluDeriv(x) {
+      const eps = 1e-4;
+      return (gelu(x + eps) - gelu(x - eps)) / (2 * eps);
+    }
+    function act(x) {
+      if (mode === 'linear') return x;
+      if (mode === 'relu') return x > 0 ? x : 0;
+      return gelu(x);
+    }
+    function actDeriv(x) {
+      if (mode === 'linear') return 1;
+      if (mode === 'relu') return x > 0 ? 1 : 0;
+      return geluDeriv(x);
+    }
+
+    function resetNet() {
+      if (autoTimer) { clearInterval(autoTimer); autoTimer = null; document.getElementById('btn-auto').textContent = '⚡ Chạy tự động'; }
+      seed = mode === 'relu' ? 1337 : (mode === 'gelu' ? 2026 : 99);
+      epoch = 0;
+      W1 = Array.from({ length: H }, () => [randn() * 1.1, randn() * 1.1]);
+      b1 = Array.from({ length: H }, () => randn() * 0.3);
+      W2 = Array.from({ length: H }, () => randn() * 0.9);
+      b2 = 0.0;
+      renderXor();
+    }
+
+    function setMode(m) {
+      mode = m;
+      document.getElementById('mode-linear').className = 'btn' + (m === 'linear' ? ' warn' : '');
+      document.getElementById('mode-relu').className = 'btn' + (m === 'relu' ? ' active' : '');
+      document.getElementById('mode-gelu').className = 'btn' + (m === 'gelu' ? ' active' : '');
+      const exp = document.getElementById('mode-explain');
+      if (m === 'linear') {
+        exp.innerHTML = '<strong>❌ Tắt ReLU (2 tầng tuyến tính thuần):</strong> Vì <code>(X·W₁)·W₂ = X·(W₁·W₂)</code> sụp đổ thành 1 phép tuyến tính duy nhất, ranh giới màu nền <strong>KHÔNG THỂ uốn cong</strong> → kẹt vĩnh viễn ở 50% Accuracy!';
+      } else if (m === 'relu') {
+        exp.innerHTML = '<strong>✅ MLP + ReLU:</strong> Mỗi nơ-ron ẩn tự bẻ gãy mặt phẳng nhờ khớp <code>max(0, x)</code>, rồi tầng Output ghép các mảnh lại thành một dải cong tách trọn 2 góc Cảnh báo (Đỏ) khỏi 2 góc An toàn (Xanh)!';
+      } else {
+        exp.innerHTML = '<strong>✨ MLP + GELU:</strong> Phiên bản uốn cong mượt mà của ReLU (dùng trong PhoBERT, GPT, Gemini) — mặt phẳng quyết định mềm mại và hội tụ cực đẹp về 100% Accuracy!';
+      }
+      resetNet();
+    }
+
+    function forwardPoint(x1, x2) {
+      const z1 = [], a1 = [];
+      for (let j = 0; j < H; j++) {
+        const z = W1[j][0] * x1 + W1[j][1] * x2 + b1[j];
+        z1.push(z);
+        a1.push(act(z));
+      }
+      let z2 = b2;
+      for (let j = 0; j < H; j++) z2 += W2[j] * a1[j];
+      return { z1, a1, prob: sigmoid(z2) };
+    }
+
+    function trainOneEpoch() {
+      const lr = mode === 'linear' ? 0.25 : 0.45;
+      const gW1 = Array.from({ length: H }, () => [0, 0]);
+      const gb1 = Array(H).fill(0);
+      const gW2 = Array(H).fill(0);
+      let gb2 = 0;
+
+      for (const d of XOR_DATA) {
+        const { z1, a1, prob } = forwardPoint(d.x1, d.x2);
+        const dz2 = (prob - d.y) / XOR_DATA.length;
+        gb2 += dz2;
+        for (let j = 0; j < H; j++) {
+          gW2[j] += dz2 * a1[j];
+          const dz1 = dz2 * W2[j] * actDeriv(z1[j]);
+          gb1[j] += dz1;
+          gW1[j][0] += dz1 * d.x1;
+          gW1[j][1] += dz1 * d.x2;
+        }
+      }
+      b2 -= lr * gb2;
+      for (let j = 0; j < H; j++) {
+        W2[j] -= lr * gW2[j];
+        b1[j] -= lr * gb1[j];
+        W1[j][0] -= lr * gW1[j][0];
+        W1[j][1] -= lr * gW1[j][1];
+      }
+      epoch += 1;
+    }
+
+    function trainSteps(n) {
+      for (let i = 0; i < n; i++) trainOneEpoch();
+      renderXor();
+    }
+
+    function toggleAuto() {
+      const btn = document.getElementById('btn-auto');
+      if (autoTimer) {
+        clearInterval(autoTimer);
+        autoTimer = null;
+        btn.textContent = '⚡ Chạy tự động';
+      } else {
+        btn.textContent = '⏸ Dừng lại';
+        autoTimer = setInterval(() => {
+          trainSteps(8);
+          if (epoch >= 400) toggleAuto();
+        }, 60);
+      }
+    }
+
+    function renderXor() {
+      const canvas = document.getElementById('xorCanvas');
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width, Hc = canvas.height, pad = 42;
+      const plotW = W - pad * 1.6, plotH = Hc - pad * 1.6;
+      const toX = x => pad + ((x + 0.3) / 1.6) * plotW;
+      const toY = y => (Hc - pad) - ((y + 0.3) / 1.6) * plotH;
+
+      ctx.clearRect(0, 0, W, Hc);
+
+      // Decision boundary heatmap
+      const step = 10;
+      for (let px = pad; px < pad + plotW; px += step) {
+        for (let py = Hc - pad - plotH; py < Hc - pad; py += step) {
+          const x1 = ((px - pad) / plotW) * 1.6 - 0.3;
+          const x2 = (((Hc - pad) - py) / plotH) * 1.6 - 0.3;
+          const p = forwardPoint(x1, x2).prob;
+          const alpha = Math.min(0.65, Math.abs(p - 0.5) * 1.15 + 0.08);
+          ctx.fillStyle = p >= 0.5 ? `rgba(244,63,94,${alpha})` : `rgba(16,185,129,${alpha})`;
+          ctx.fillRect(px, py, step, step);
+        }
+      }
+
+      // Grid box & axes labels
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(pad, Hc - pad - plotH, plotW, plotH);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '12px sans-serif';
+      ctx.fillText('Xi-nhan (x₁): 0 → 1', pad + plotW / 2 - 55, Hc - 12);
+      ctx.fillText('Rẽ (x₂)', 6, 22);
+
+      // Draw 4 XOR data points & compute metrics
+      let totalLoss = 0, correct = 0;
+      const tbody = document.getElementById('xor-tbody');
+      tbody.innerHTML = '';
+
+      XOR_DATA.forEach(d => {
+        const p = forwardPoint(d.x1, d.x2).prob;
+        const pc = Math.max(1e-7, Math.min(1 - 1e-7, p));
+        totalLoss += -(d.y * Math.log(pc) + (1 - d.y) * Math.log(1 - pc));
+        const pred = p >= 0.5 ? 1 : 0;
+        if (pred === d.y) correct += 1;
+
+        const cx = toX(d.x1), cy = toY(d.x2);
+        ctx.beginPath();
+        ctx.arc(cx, cy, 13, 0, Math.PI * 2);
+        ctx.fillStyle = d.y === 1 ? '#f43f5e' : '#10b981';
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = '#f8fafc';
+        ctx.stroke();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 11px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(d.y === 1 ? '1' : '0', cx, cy + 4);
+        ctx.textAlign = 'left';
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '11px monospace';
+        ctx.fillText(`(${d.x1},${d.x2})`, cx + 16, cy + 4);
+
+        const tr = document.createElement('tr');
+        const okIcon = pred === d.y ? '✅' : '❌';
+        tr.innerHTML = `
+          <td style="font-family:monospace">${d.x1}</td>
+          <td style="font-family:monospace">${d.x2}</td>
+          <td>${d.desc}</td>
+          <td><span class="badge ${d.y ? 'alert' : 'safe'}">${d.y ? 'Cảnh báo (1)' : 'An toàn (0)'}</span></td>
+          <td style="font-family:monospace;font-weight:700">${(p * 100).toFixed(1)}% ${okIcon}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      const avgLoss = totalLoss / XOR_DATA.length;
+      const acc = Math.round((correct / XOR_DATA.length) * 100);
+      document.getElementById('st-epoch').textContent = epoch;
+      document.getElementById('st-loss').textContent = avgLoss.toFixed(3);
+      const accEl = document.getElementById('st-acc');
+      accEl.textContent = `${acc}%`;
+      accEl.style.color = acc === 100 ? '#34d399' : '#fbbf24';
+    }
+
+    // ================= PANEL 2: ACTIVATION MICROSCOPE =================
+    function drawActivation() {
+      const xVal = parseFloat(document.getElementById('sl-x').value);
+      document.getElementById('act-x-val').textContent = xVal.toFixed(2);
+      const yLin = xVal, yRelu = Math.max(0, xVal), yGelu = gelu(xVal);
+      document.getElementById('out-lin').textContent = yLin.toFixed(3);
+      document.getElementById('out-relu').textContent = yRelu.toFixed(3);
+      document.getElementById('out-gelu').textContent = yGelu.toFixed(3);
+
+      const note = document.getElementById('act-note');
+      if (xVal < -0.1) {
+        note.innerHTML = `Tại <code>x = ${xVal.toFixed(2)}</code> (vùng âm): <strong>ReLU</strong> cắt cụt về đúng <code>0.000</code> (tắt nơ-ron), còn <strong>GELU</strong> uốn mượt thành <code>${yGelu.toFixed(3)}</code> giữ lại chút tín hiệu cho Transformer!`;
+      } else if (xVal <= 0.2) {
+        note.innerHTML = `Quanh <code>x = 0</code>: <strong>ReLU</strong> bị gãy góc nhọn (không khả vi tại 0), còn <strong>GELU</strong> trơn tru mượt mà giúp đạo hàm Backprop ổn định hơn!`;
+      } else {
+        note.innerHTML = `Tại <code>x = ${xVal.toFixed(2)}</code> (vùng dương): cả <strong>ReLU</strong> và <strong>GELU</strong> đều cho tín hiệu đi thẳng (độ dốc ≈ 1) → không bao giờ bị triệt tiêu đạo hàm!`;
+      }
+
+      const canvas = document.getElementById('actCanvas');
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width, Hc = canvas.height, pad = 28;
+      const toX = x => pad + ((x + 4) / 8) * (W - 2 * pad);
+      const toY = y => (Hc - pad) - ((y + 2) / 6) * (Hc - 2 * pad);
+
+      ctx.clearRect(0, 0, W, Hc);
+      // Axes
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(pad, toY(0)); ctx.lineTo(W - pad, toY(0));
+      ctx.moveTo(toX(0), pad); ctx.lineTo(toX(0), Hc - pad);
+      ctx.stroke();
+
+      function plotCurve(fn, color, dash = []) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash(dash);
+        ctx.beginPath();
+        for (let x = -4; x <= 4; x += 0.08) {
+          const y = Math.max(-2, Math.min(4, fn(x)));
+          if (x === -4) ctx.moveTo(toX(x), toY(y));
+          else ctx.lineTo(toX(x), toY(y));
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      plotCurve(x => x, '#64748b', [4, 4]);
+      plotCurve(x => Math.max(0, x), '#10b981');
+      plotCurve(gelu, '#a78bfa');
+
+      // Vertical marker
+      ctx.strokeStyle = 'rgba(56,189,248,0.45)';
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(toX(xVal), pad); ctx.lineTo(toX(xVal), Hc - pad); ctx.stroke();
+      ctx.setLineDash([]);
+
+      [[yRelu, '#10b981'], [yGelu, '#a78bfa']].forEach(([yv, col]) => {
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(toX(xVal), toY(Math.max(-2, Math.min(4, yv))), 5.5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      ctx.font = '11px sans-serif';
+      ctx.fillStyle = '#64748b'; ctx.fillText('-- Linear', 12, 18);
+      ctx.fillStyle = '#10b981'; ctx.fillText('— ReLU', 82, 18);
+      ctx.fillStyle = '#a78bfa'; ctx.fillText('— GELU', 142, 18);
+    }
+
+    // ================= PANEL 3: 5-STEP PYTORCH PULSE =================
+    let pulseStep = -1;
+    const PULSE_MSGS = [
+      'Bước 1: Xóa sạch grad cũ trên tất cả các dây nối W₁, W₂ về 0.0 trước khi bắt đầu vòng mới.',
+      'Bước 2 (Forward Pass): Tín hiệu xanh chạy từ Trái → Phải: X → W₁ → ReLU → W₂ → dự đoán logits.',
+      'Bước 3 (Cross-Entropy Loss): So sánh dự đoán với nhãn thật → tính ra 1 con số nỗi đau Loss duy nhất.',
+      'Bước 4 (Autograd Backprop): Xung đỏ chạy NGƯỢC Phải → Trái: loss.backward() tự tính đạo hàm ∇W₂ rồi ∇W₁ nhờ Chain Rule!',
+      'Bước 5 (Adam Optimizer): Cập nhật trọng số mới cho toàn bộ dây nối xanh lam → kết thúc 1 Epoch!'
+    ];
+
+    function nextPulse() { pulseStep = (pulseStep + 1) % 5; renderPulse(); }
+    function resetPulse() { pulseStep = 0; renderPulse(); }
+
+    function renderPulse() {
+      for (let i = 0; i < 5; i++) {
+        const el = document.getElementById(`ps-${i}`);
+        el.className = 'pstep';
+        if (i === pulseStep) {
+          if (i === 1 || i === 2) el.classList.add('active-fwd');
+          else if (i === 3) el.classList.add('active-bwd');
+          else el.classList.add('active-upd');
+        }
+      }
+      if (pulseStep >= 0) document.getElementById('pulse-summary').textContent = PULSE_MSGS[pulseStep];
+
+      const canvas = document.getElementById('netCanvas');
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width, Hc = canvas.height;
+      ctx.clearRect(0, 0, W, Hc);
+
+      const layers = [
+        { name: 'Input (X)', x: 110, nodes: [65, 145], labels: ['x₁', 'x₂'] },
+        { name: 'Hidden + ReLU', x: 370, nodes: [45, 105, 165], labels: ['h₁', 'h₂', 'h₃'] },
+        { name: 'Output (Logits)', x: 630, nodes: [70, 140], labels: ['z₀', 'z₁'] },
+        { name: 'Cross-Entropy Loss', x: 860, nodes: [105], labels: ['Loss'] }
+      ];
+
+      // Draw edges
+      for (let l = 0; l < layers.length - 1; l++) {
+        const A = layers[l], B = layers[l + 1];
+        let edgeColor = '#334155', lineW = 1.6;
+        if (pulseStep === 1 && l < 2) { edgeColor = '#10b981'; lineW = 3; }
+        if (pulseStep === 2 && l === 2) { edgeColor = '#10b981'; lineW = 3; }
+        if (pulseStep === 3) { edgeColor = '#f43f5e'; lineW = 3; }
+        if (pulseStep === 4 && l < 2) { edgeColor = '#38bdf8'; lineW = 3.2; }
+        ctx.strokeStyle = edgeColor;
+        ctx.lineWidth = lineW;
+        for (const y1 of A.nodes) {
+          for (const y2 of B.nodes) {
+            ctx.beginPath(); ctx.moveTo(A.x, y1); ctx.lineTo(B.x, y2); ctx.stroke();
+          }
+        }
+      }
+
+      // Direction arrow label
+      ctx.font = 'bold 13px sans-serif';
+      ctx.textAlign = 'center';
+      if (pulseStep === 1 || pulseStep === 2) {
+        ctx.fillStyle = '#34d399'; ctx.fillText('━━━▶ FORWARD PASS (Đi xuôi) ━━━▶', W / 2, 22);
+      } else if (pulseStep === 3) {
+        ctx.fillStyle = '#fda4af'; ctx.fillText('◀━━━ BACKPROPAGATION: loss.backward() (Lan truyền ngược đạo hàm) ◀━━━', W / 2, 22);
+      } else if (pulseStep === 4) {
+        ctx.fillStyle = '#38bdf8'; ctx.fillText('⚡ optimizer.step(): Cập nhật đồng loạt W₁, b₁, W₂, b₂!', W / 2, 22);
+      } else if (pulseStep === 0) {
+        ctx.fillStyle = '#fbbf24'; ctx.fillText('🧹 optimizer.zero_grad(): Xóa sạch bộ nhớ đạo hàm về 0', W / 2, 22);
+      }
+
+      // Draw nodes
+      layers.forEach((layer, li) => {
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '12px sans-serif';
+        ctx.fillText(layer.name, layer.x, Hc - 10);
+        layer.nodes.forEach((y, ni) => {
+          ctx.beginPath();
+          ctx.arc(layer.x, y, li === 3 ? 24 : 18, 0, Math.PI * 2);
+          let fill = '#1e293b', stroke = '#475569';
+          if (pulseStep === 1 && li <= 2) { fill = 'rgba(16,185,129,0.25)'; stroke = '#10b981'; }
+          if (pulseStep === 2 && li === 3) { fill = 'rgba(245,158,11,0.28)'; stroke = '#f59e0b'; }
+          if (pulseStep === 3) { fill = 'rgba(244,63,94,0.25)'; stroke = '#f43f5e'; }
+          if (pulseStep === 4 && (li === 1 || li === 2)) { fill = 'rgba(56,189,248,0.25)'; stroke = '#38bdf8'; }
+          ctx.fillStyle = fill; ctx.fill();
+          ctx.lineWidth = 2; ctx.strokeStyle = stroke; ctx.stroke();
+          ctx.fillStyle = '#f8fafc';
+          ctx.font = 'bold 12px monospace';
+          ctx.fillText(layer.labels[ni], layer.x, y + 4);
+        });
+      });
+      ctx.textAlign = 'left';
+    }
+
+    resetNet();
+    drawActivation();
+    renderPulse();
+  </script>
+</body>
+</html>

@@ -131,11 +131,29 @@ Hãy nhớ khẩu quyết:
 
 ---
 
-## 7. 6 "Cái Bẫy Kinh Điển" Khi Dev Kotlin Chuyển Sang Python
+## 7. PyTorch Deep Learning (Từ Ngày 04 Trở Đi)
+
+| Mục đích | NumPy (Ngày 03) / Kotlin | PyTorch (Ngày 04+) | Ghi chú quan trọng |
+| :--- | :--- | :--- | :--- |
+| Tạo Tensor đặc trưng / nhãn | `np.array(X, dtype=np.float32)` | `torch.tensor(X, dtype=torch.float32)` / `torch.long` | Nhãn cho `CrossEntropyLoss` bắt buộc kiểu `torch.long` (`int64`) |
+| Chọn GPU Apple Silicon (`mps`) | Chỉ chạy CPU | `device = torch.device("mps" if torch.backends.mps.is_available() else "cpu")` | Đưa cả `model.to(device)` và `X.to(device)` lên cùng thiết bị! |
+| Định nghĩa mạng Nơ-ron | Tự khai báo `W, b` rời rạc | `class MessageMLP(nn.Module):` + `def forward(self, x):` | Nhớ gọi `super().__init__()` trong `__init__`! |
+| Lớp tuyến tính / Phi tuyến / Chống học vẹt | `X @ W + b` / `np.maximum(0, x)` | `nn.Linear(in_f, out_f)` / `nn.ReLU()` / `nn.GELU()` / `nn.Dropout(0.3)` | Không cần tự tạo `W, b` nữa! |
+| Hàm mất mát phân loại nhiều lớp | Tự viết `softmax` + `cross_entropy` | `criterion = nn.CrossEntropyLoss()` | **KHÔNG** gọi `softmax` trước khi đưa vào `criterion`! |
+| Thuật toán tối ưu (tự chỉnh `lr`) | Tự viết `W = W - lr * grad_W` | `optimizer = torch.optim.Adam(model.parameters(), lr=1e-2)` | Hội tụ nhanh và êm hơn SGD tay rất nhiều |
+| Vòng lặp 5 dòng bất hủ (1 Epoch) | Tự đạo hàm tay `grad_W = X.T @ diff` | `zero_grad() → logits=model(X) → loss=criterion(...) → loss.backward() → optimizer.step()` | Thiếu `zero_grad()` = đạo hàm cộng dồn nổ tung! |
+| Chế độ Train vs Chấm điểm Test | Không phân biệt | `model.train()` khi học; `model.eval()` + `with torch.no_grad():` khi test | Tắt Dropout & tắt lưu đồ thị đạo hàm để kết quả ổn định, nhanh hơn |
+| Lấy số Python / mảng NumPy từ Tensor | Đã là số thường | `loss.item()` / `preds.cpu().numpy()` | Muốn chuyển sang sklearn (`f1_score`), nhớ đưa về `.cpu().numpy()`! |
+
+---
+
+## 8. 8 "Cái Bẫy Kinh Điển" Khi Dev Kotlin Chuyển Sang Python & PyTorch
 
 1. **Quên `range()` khi lặp theo số nguyên:** Viết `for i in n:` thay vì `for i in range(n):`.
 2. **Dùng `&` / `|` thay cho `and` / `or` ở câu lệnh `if`:** Trong `if a and b:` luôn dùng chữ `and`/`or`; chỉ dùng `&`/`|` khi lọc mảng NumPy/Pandas.
-3. **Nhầm `logits[row:, :]` với `logits[row, :]`:** Dư 1 dấu `:` biến "1 hàng thứ `row`" thành "tất cả các hàng từ `row` trở xuống".
-4. **Quên `keepdims=True` khi trừ/chia theo hàng trong NumPy:** Làm shape `(N, 1)` bị bẹp thành `(N,)` gây lỗi Broadcasting.
-5. **Nhầm `@` với `*` trên ma trận:** `A @ B` là nhân ma trận đại số tuyến tính; `A * B` là nhân từng phần tử cùng vị trí (*element-wise*).
-6. **Gán `list`/`dict` mặc định trong tham số hàm:** Đừng viết `def f(items=[]):` (mảng bị dùng chung giữa các lần gọi!) — hãy viết `def f(items: list | None = None):`.
+3. **Dùng `is []` để kiểm tra list rỗng:** Trong Python `is` so sánh **địa chỉ ô nhớ** (giống `===` bên Kotlin) nên `my_list is []` luôn `False` — luôn viết `if not my_list:`!
+4. **Nhầm `logits[row:, :]` với `logits[row, :]`:** Dư 1 dấu `:` biến "1 hàng thứ `row`" thành "tất cả các hàng từ `row` trở xuống".
+5. **Quên `keepdims=True` khi trừ/chia theo hàng trong NumPy:** Làm shape `(N, 1)` bị bẹp thành `(N,)` gây lỗi Broadcasting.
+6. **Nhầm `@` với `*` trên ma trận:** `A @ B` là nhân ma trận đại số tuyến tính; `A * B` là nhân từng phần tử cùng vị trí (*element-wise*).
+7. **Gán `list`/`dict` mặc định trong tham số hàm:** Đừng viết `def f(items=[]):` (mảng bị dùng chung giữa các lần gọi!) — hãy viết `def f(items: list | None = None):`.
+8. **Quên `optimizer.zero_grad()` hoặc `model.eval()` trong PyTorch:** Quên `zero_grad()` làm đạo hàm cộng dồn sai hướng; quên `model.eval()` làm Dropout vẫn bật ngẫu nhiên lúc test!

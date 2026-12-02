@@ -114,4 +114,15 @@ def test_manual_ask_trick_question_blocked_at_llm_guardrail() -> None:
     - Assert `citations` là danh sách rỗng []
     - Assert `top_score` >= DEFAULT_MIN_SCORE (chứng tỏ đã lọt qua Tầng 1 và bị Tầng 2 chặn!)
     """
-    raise NotImplementedError("Hãy hoàn thiện TODO 4 trong test_lesson23.py")
+    response = client.post(
+        "/api/v1/manual/ask",
+        json={"question": "Giá cổ phiếu hãng xe VinFast hôm nay bao nhiêu?"},
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["answered"] is False
+    assert data["blocked_at"] == "LLM_GUARDRAIL"
+    assert data["citations"] == []
+    assert data["top_score"] >= DEFAULT_MIN_SCORE
+
+
