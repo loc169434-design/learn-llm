@@ -141,7 +141,17 @@ def evaluate_model(
     4. Trả về dict:
        `{"accuracy": accuracy, "macro_f1": macro_f1, "urgent_recall": urgent_recall, "preds": preds}`
     """
-    raise NotImplementedError("Hãy hoàn thiện TODO 3: evaluate_model")
+    model.eval()
+    with torch.no_grad():
+        torch.tensor(X, dtype=torch.float32, device=device)
+        logits = model(X)
+        pred_t  = torch.argmax(logits, dim=1)
+        preds = pred_t.cpu().numpy() # ???
+    #3
+    accuracy = float(accuracy_score(y_true_idx, preds))
+    macro_f1 = float(f1_score(y_true_idx, preds, average="macro", zero_division=0))
+    urgent_recall = float(recall_score(y_true_idx, preds, labels=[0], average=None, zero_division=0)[0])
+    return {"accuracy": accuracy, "macro_f1": macro_f1, "urgent_recall": urgent_recall, "preds": preds}
 
 
 if __name__ == "__main__":
