@@ -7,7 +7,7 @@
 
 ---
 
-## 2. Tiến độ hiện tại (Cập nhật: 03/12/2026)
+## 2. Tiến độ hiện tại (Cập nhật: 04/12/2026)
 
 ### ✅ Đã hoàn thành
 - **Bài 1 – 12:** Python cơ bản, JSON, Pydantic, HTTP Client, FastAPI CRUD + `pytest` (`main.py`, `test_main.py` — 8/8 pass).
@@ -29,7 +29,7 @@
 
 ---
 
-### ⏳ Đang làm (Cập nhật: 03/12/2026)
+### ⏳ Đang làm (Cập nhật: 04/12/2026)
 1. **Phòng thí nghiệm Tự Train AI & Nghiên cứu trình TS. Bùi Thanh Hùng (`ai_research_lab/` + `research_thay_hung/`):**
    - Đã tổng hợp toàn bộ công trình nghiên cứu của thầy trong [research_thay_hung/README.md](research_thay_hung/README.md).
    - **Lộ trình 14 ngày hiểu bản chất lý thuyết & tự train model:** Theo dõi tại [ai_research_lab/PROGRESS_TRACKER.md](ai_research_lab/PROGRESS_TRACKER.md).
@@ -38,7 +38,8 @@
    - **✅ Đã hoàn thành Ngày 01 (`day01_tfidf_and_vn_text`):** Pass 100% `lab01_tfidf_from_scratch.py` (ma trận TF-IDF `48 x 484`, Twin Search câu không dấu khớp Top-3 `[URGENT]`, Top-1 `score=0.709`).
    - **✅ Đã hoàn thành Ngày 02 (`day02_ml_classifiers_and_metrics`):** Pass 100% `lab02_ml_classifiers.py` — **Linear SVM vô địch** (`Test Acc=83.3%`, `Macro-F1=0.831`, `URGENT Recall=100%`), Logistic Regression (`Macro-F1=0.757`), Random Forest Overfitting (`Train 100% / Test 33.3%`).
    - **✅ Đã hoàn thành Ngày 03 (`day03_loss_and_gradient_descent`):** Pass 100% `lab03_gradient_descent_from_scratch.py` bằng NumPy thuần (`0` dòng `sklearn.fit`): Loss giảm mượt `1.3863 -> 0.3831 -> 0.0849`, đạt `Test Acc=83.3%`, `Macro-F1=0.831` ngang ngửa Linear SVM.
-   - **⏳ Đang làm Lab Ngày 04 (`day04_pytorch_mlp_and_backprop/lab04_pytorch_mlp.py`, WIP):** Đã cài `torch 2.14.1` (`mps: True`), xong Lý thuyết Tiết 1 + Tiết 2, Quiz & mô phỏng `visual_day04_mlp_relu.html`. Đã hoàn thiện **`TODO 1` (`MessageMLP`)** và **`TODO 2` (`train_pytorch_mlp`)** — **tối về chỉ còn nốt `TODO 3` (`evaluate_model`)** rồi chạy thí nghiệm Ablation `LINEAR vs ReLU vs GELU` trên GPU `mps`!
+   - **✅ Đã hoàn thành Ngày 04 (`day04_pytorch_mlp_and_backprop`):** Pass 100% `lab04_pytorch_mlp.py` trên **GPU Apple Silicon (`mps`, PyTorch `2.14.1`)**. Ablation `LINEAR` / `ReLU` / `GELU` đều đạt `Train Acc=100.0%`, `Test Acc=83.3%`, `Macro-F1=0.831`, `URGENT Recall=100.0%` (khẳng định nguyên lý khoa học: với tập nhỏ 36 mẫu / 384 chiều TF-IDF đã tách tuyến tính được, MLP chưa vượt Linear SVM!). Dự đoán đúng **3/3 câu mới** (`URGENT 99.8%`, `BANKING 85.6%`, `SPAM 79.6%`).
+   - **⏳ Kế tiếp — Ngày 05 (`day05_bigru_and_self_attention`):** Học cách giữ **thứ tự từ** trong chuỗi tiếng Việt (`Bi-GRU`) & đèn pin giải thích từ khóa **`Self-Attention` ($\alpha_i$)** theo bài báo GARN của TS. Bùi Thanh Hùng.
 2. **Kế tiếp lộ trình GenAI & `DriveSafeAI`:**
    - **✅ Đã hoàn thành Bài 23 (`lesson23.py` + `test_lesson23.py`):** Đạt `21/21` pytest toàn repo + chạy thực nghiệm thật với Gemini thành công 100%.
    - **⏳ Kế tiếp (`Module 4 DriveSafeAI`):** Nối Retrofit từ App Android `DriveSafeAI` vào Backend thật (`triage`, `compose-reply`, `manual/ask`) + `BluetoothCarReceiver` + Dockerize Backend.

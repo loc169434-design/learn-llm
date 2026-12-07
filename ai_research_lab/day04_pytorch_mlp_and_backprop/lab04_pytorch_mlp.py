@@ -143,8 +143,8 @@ def evaluate_model(
     """
     model.eval()
     with torch.no_grad():
-        torch.tensor(X, dtype=torch.float32, device=device)
-        logits = model(X)
+        X_t = torch.tensor(X, dtype=torch.float32, device=device)
+        logits = model(X_t)
         pred_t  = torch.argmax(logits, dim=1)
         preds = pred_t.cpu().numpy() # ???
     #3
