@@ -144,6 +144,10 @@ Hãy nhớ khẩu quyết:
 | Vòng lặp 5 dòng bất hủ (1 Epoch) | Tự đạo hàm tay `grad_W = X.T @ diff` | `zero_grad() → logits=model(X) → loss=criterion(...) → loss.backward() → optimizer.step()` | Thiếu `zero_grad()` = đạo hàm cộng dồn nổ tung! |
 | Chế độ Train vs Chấm điểm Test | Không phân biệt | `model.train()` khi học; `model.eval()` + `with torch.no_grad():` khi test | Tắt Dropout & tắt lưu đồ thị đạo hàm để kết quả ổn định, nhanh hơn |
 | Lấy số Python / mảng NumPy từ Tensor | Đã là số thường | `loss.item()` / `preds.cpu().numpy()` | Muốn chuyển sang sklearn (`f1_score`), nhớ đưa về `.cpu().numpy()`! |
+| **Bảng tra cứu Embedding (Ngày 05)** | `Map<Int, FloatArray>` (`JOIN` hồ sơ từ) | `nn.Embedding(vocab_size, embed_dim, padding_idx=0)` | Đổi `(B, L)` IDs → `(B, L, E)` 3 chiều; vector tự học qua `backward()`! |
+| **Mạng chuỗi 2 chiều `Bi-GRU`** | `runningFold` xuôi + ngược rồi `a + b` | `nn.GRU(E, H, batch_first=True, bidirectional=True)` | Trả về `(gru_out, h_n)`; `gru_out` có shape **`(B, L, 2*H)`**! |
+| **Thêm / Bỏ 1 chiều cỡ `1`** | Bọc `listOf(x)` / mở `list.single()` | `t.unsqueeze(-1)` / `t.squeeze(-1)` | VD `(B, L)` → `(B, L, 1)` để nhân từng từ với `(B, L, 2H)`! |
+| **Mặt nạ che `<PAD>` (Attention)** | `if (!isReal) -1e9 else score` | `scores.masked_fill(~pad_mask, -1e9)` | `~` là đảo boolean (`!`) của PyTorch Tensor; phải che **`-1e9`** (không phải `0`!) |
 
 ---
 

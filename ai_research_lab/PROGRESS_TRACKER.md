@@ -6,7 +6,7 @@ Cập nhật file này mỗi khi hoàn thành 1 ngày để giữ mạch kiến 
 
 ## Trạng Thái Hiện Tại
 - **Ngày đã hoàn thành:** `Ngày 04 — day04_pytorch_mlp_and_backprop` (✅ Pass 100% `lab04_pytorch_mlp.py` trên GPU `mps`, Ablation `LINEAR`/`ReLU`/`GELU` đều `Test Acc=83.3%`, `Macro-F1=0.831`, `URGENT Recall=100%`, đúng `3/3` câu mới!) + **Bài 23 (`lesson23.py` & `test_lesson23.py`)** (✅ Pass `21/21` pytest, Khiên 2 Tầng chạy thật 100%).
-- **Bước kế tiếp (04/12/2026):** Mở **Ngày 05 (`day05_bigru_and_self_attention`)** — vượt qua giới hạn mất thứ tự từ của TF-IDF bằng `Bi-GRU` & đèn pin giải thích `Self-Attention`!
+- **Bước kế tiếp (07/12/2026):** Đang học **Ngày 05 (`day05_bigru_and_self_attention`)** — đã hoàn thành Lý thuyết Tiết 1 + Tiết 2, mô phỏng `visual_day05_bigru_attention.html` & tạo khung `lab05_bigru_attention.py` (chờ làm 3 `# TODO`).
 
 ---
 
@@ -18,7 +18,7 @@ Cập nhật file này mỗi khi hoàn thành 1 ngày để giữ mạch kiến 
 | **Day 02** | `day02_ml_classifiers_and_metrics` | Decision Boundary, Overfitting/Underfitting, Precision / Recall / F1-Score / Confusion Matrix | ✅ Hoàn thành | Split `36 Train / 12 Test` (`384` features, chống Data Leakage). **Linear SVM vô địch:** `Test Acc=83.3%`, `Macro-F1=0.831`, `URGENT Recall=100%` (`3/3`), đoán đúng `3/3` câu mới; Logistic Regression `Macro-F1=0.757`; Random Forest bị Overfitting nặng (`Train 100%` vs `Test 33.3%`, `URGENT Recall=0%`). |
 | **Day 03** | `day03_loss_and_gradient_descent` | Hàm mất mát `Cross-Entropy Loss`, đạo hàm & `Gradient Descent`, vai trò của `Learning Rate` | ✅ Hoàn thành | Model Softmax Regression **tự viết bằng NumPy thuần** (`0` dòng `sklearn.fit`): Loss giảm mượt `1.3863 (Ep 1) -> 0.3831 (Ep 50) -> 0.0849 (Ep 200)`; đạt **`Train Acc=100.0%`, `Test Acc=83.3%`, `Macro-F1=0.831`** (ngang Linear SVM Ngày 02!). Thử nghiệm LR (50 ep): `lr=0.05` bò chậm (`1.3163`), `lr=1.5` mượt (`0.3831`), `lr=50.0` lao cực mạnh (`0.0004`). |
 | **Day 04** | `day04_pytorch_mlp_and_backprop` | PyTorch Tensor, hàm phi tuyến `ReLU`/`GELU`, `Backpropagation` trên GPU Apple Silicon (`mps`) | ✅ Hoàn thành | Chạy trên **GPU `mps` (PyTorch `2.14.1`)**. Ablation 120 ep: `LINEAR` (`Loss 1.3922->0.0122`), `ReLU` (`1.3910->0.0162`), `GELU` (`1.3913->0.0195`) đều đạt **`Train 100.0%`, `Test Acc=83.3%`, `Macro-F1=0.831`, `URGENT Recall=100.0%`** (*phát hiện khoa học:* vì `384 chiều >> 36 mẫu`, dữ liệu TF-IDF đã tách tuyến tính được!). Dự đoán đúng `3/3` câu mới: `URGENT 99.8%`, `BANKING 85.6%`, `SPAM 79.6%`. |
-| **Day 05** | `day05_bigru_and_self_attention` | Thứ tự chuỗi trong `Bi-GRU`, công thức trọng số `Self-Attention` ($\alpha_i$) giải thích từ khóa | ⬜ Chưa mở | — |
+| **Day 05** | `day05_bigru_and_self_attention` | Thứ tự chuỗi trong `Bi-GRU`, công thức trọng số `Self-Attention` ($\alpha_i$) giải thích từ khóa | ⏳ Đang học | Đã xong Lý thuyết Tiết 1 + Tiết 2 + mô phỏng `visual_day05_bigru_attention.html`; sẵn sàng code 3 `# TODO` trong `lab05_bigru_attention.py` |
 | **Day 06** | `day06_finetune_transformer_vn` | Cơ chế `Transformer` & `Transfer Learning`, tự Fine-tune model tiếng Việt | ⬜ Chưa mở | — |
 | **Day 07** | `day07_model_export_and_latency` | Lượng tử hóa `Quantization`, xuất `.onnx` / `.pt`, đo tốc độ Local (`ms`) vs Cloud API | ⬜ Chưa mở | — |
 | **Day 08** | `day08_cielab_saliency_autocrop` | Hệ màu `CIE-LAB`, ngưỡng tự động `Otsu`, `Image Moments` cắt vùng `Local Patch` | ⬜ Chưa mở | — |

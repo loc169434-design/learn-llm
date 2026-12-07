@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ngày 05 — Động Cơ Trực Quan Bi-GRU 2 Chiều & Đèn Pin Self-Attention</title>
+  <style>
+    :root {
+      --bg: #0f172a; --card: #1e293b; --border: #334155; --text: #f1f5f9;
+      --muted: #94a3b8; --fwd: #38bdf8; --bwd: #f59e0b; --good: #10b981; --bad: #f43f5e; --attn: #a855f7;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--text); padding: 24px; line-height: 1.5; }
+    .container { max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+    header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border-bottom: 1px solid var(--border); padding-bottom: 14px; }
+    header h1 { font-size: 22px; color: var(--fwd); }
+    header p { color: var(--muted); font-size: 13px; }
+    .nav-btn { text-decoration: none; color: var(--text); background: var(--card); border: 1px solid var(--border); padding: 6px 12px; border-radius: 8px; font-size: 13px; }
+    .nav-btn:hover { border-color: var(--fwd); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+    .card h2 { font-size: 16px; margin-bottom: 10px; }
+    .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+    button.btn { padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border); background: #0b1220; color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer; }
+    button.btn:hover { border-color: var(--fwd); }
+    button.btn.active { background: var(--fwd); color: #0b1220; border-color: var(--fwd); }
+    .compare-box { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+    @media (max-width: 720px) { .compare-box { grid-template-columns: 1fr; } }
+    .mini { background: #0b1220; border: 1px solid var(--border); border-radius: 10px; padding: 12px; font-size: 13px; }
+    .tokens-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin: 14px 0; }
+    .tok {
+      min-width: 82px; text-align: center; padding: 10px 8px; border-radius: 10px;
+      background: #0b1220; border: 2px solid var(--border); cursor: pointer; transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+    }
+    .tok:hover { transform: translateY(-2px); }
+    .tok .w { font-size: 14px; font-weight: 800; }
+    .tok .idx { font-size: 10px; color: var(--muted); font-family: ui-monospace, monospace; }
+    .tok .gate { font-size: 10px; margin-top: 4px; font-family: ui-monospace, monospace; }
+    .tok.seen-fwd { border-top-color: var(--fwd); }
+    .tok.seen-bwd { border-bottom-color: var(--bwd); }
+    .tok.focus { border-color: #ffffff; transform: translateY(-4px); box-shadow: 0 0 18px rgba(56,189,248,0.4); }
+    .tracks { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
+    @media (max-width: 760px) { .tracks { grid-template-columns: 1fr; } }
+    .track { background: #0b1220; border-radius: 10px; padding: 12px; border: 1px solid var(--border); font-size: 12px; }
+    .bar-wrap { height: 10px; background: #1e293b; border-radius: 999px; overflow: hidden; margin-top: 6px; }
+    .bar { height: 100%; transition: width 0.3s ease; }
+    .attn-words { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px; background: #0b1220; border-radius: 10px; border: 1px solid var(--border); margin: 12px 0; }
+    .aw { padding: 8px 11px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); text-align: center; transition: all 0.25s ease; }
+    .aw .pct { display: block; font-size: 10px; font-family: ui-monospace, monospace; margin-top: 2px; opacity: 0.9; }
+    .hint { padding: 10px 12px; background: #0b1220; border-left: 3px solid var(--fwd); border-radius: 6px; font-size: 12px; color: #cbd5e1; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>🔦 Ngày 05 — Động Cơ Trực Quan: Băng Chuyền Bi-GRU 2 Chiều & Đèn Pin Self-Attention</h1>
+        <p>Theo dõi 2 toa tàu trí nhớ chạy xuôi/ngược giải quyết câu phủ định tiếng Việt, và vặn đèn pin Attention (αᵢ) giải thích quyết định AI (bài GARN 2023).</p>
+      </div>
+      <a class="nav-btn" href="../VISUAL_LAB_HUB.html">← Về Phòng Thí Nghiệm Tổng</a>
+    </header>
+
+    <!-- ENGINE 1: TF-IDF TRAP & BI-GRU -->
+    <div class="card">
+      <h2>1. Thí nghiệm "Mù thứ tự từ" của TF-IDF vs Băng chuyền 2 chiều Bi-GRU</h2>
+      <div class="compare-box">
+        <div class="mini" style="border-color:rgba(16,185,129,0.5);">
+          <b style="color:#34d399;">Câu A (NORMAL — Yên tâm):</b><br/>
+          "con <b>hết sốt</b> rồi <b>không cần</b> cấp cứu"
+          <div style="font-size:11px;color:var(--muted);margin-top:4px;">TF-IDF so với Câu B: <b style="color:#f43f5e;">Cosine = 1.000 (Tưởng giống hệt 100%!)</b></div>
+        </div>
+        <div class="mini" style="border-color:rgba(244,63,94,0.5);">
+          <b style="color:#fb7185;">Câu B (URGENT — Nguy cấp!):</b><br/>
+          "con <b>sốt không hết</b> rồi <b>cần</b> cấp cứu"
+          <div style="font-size:11px;color:var(--muted);margin-top:4px;">Bi-GRU đọc 2 chiều: <b style="color:#34d399;">Phân biệt rành mạch nhờ vị trí chữ "không"!</b></div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button id="btn-sent-a" class="btn active" onclick="pickSent('A')">Chọn Câu A (NORMAL)</button>
+        <button id="btn-sent-b" class="btn" onclick="pickSent('B')">Chọn Câu B (URGENT)</button>
+        <span style="width:1px;height:20px;background:var(--border);margin:0 4px;"></span>
+        <button id="btn-play" class="btn" onclick="togglePlay()">▶ Tự chạy toa tàu</button>
+        <button class="btn" onclick="stepTok(-1)">← Từ trước</button>
+        <button class="btn" onclick="stepTok(1)">Từ tiếp →</button>
+        <span style="font-size:12px;color:var(--muted);margin-left:auto;">Hoặc click thẳng vào 1 từ bên dưới!</span>
+      </div>
+
+      <div id="tokens-row" class="tokens-row"></div>
+
+      <div class="tracks">
+        <div class="track" style="border-color:rgba(56,189,248,0.45);">
+          <div style="color:var(--fwd);font-weight:700;margin-bottom:4px;">🚆 Toa Xuôi → (Forward GRU: h_→)</div>
+          <div id="fwd-text"></div>
+          <div style="margin-top:6px;font-size:11px;color:var(--muted);">Van cập nhật <code>z_t</code> tại từ đang đứng: <b id="z-val" style="color:var(--fwd)">0.0</b></div>
+          <div class="bar-wrap"><div id="z-bar" class="bar" style="width:50%;background:var(--fwd);"></div></div>
+        </div>
+        <div class="track" style="border-color:rgba(245,158,11,0.45);">
+          <div style="color:var(--bwd);font-weight:700;margin-bottom:4px;">🚆 Toa Ngược ← (Backward GRU: h_←)</div>
+          <div id="bwd-text"></div>
+          <div style="margin-top:6px;font-size:11px;color:var(--muted);">Ghép 2 chiều <code>[h_→ ⊕ h_←]</code> → Shape tăng gấp đôi: <b style="color:var(--bwd)">2 × hidden_dim</b>!</div>
+          <div class="bar-wrap"><div id="concat-bar" class="bar" style="width:100%;background:linear-gradient(90deg,#38bdf8 50%,#f59e0b 50%);"></div></div>
+        </div>
+      </div>
+
+      <div id="gru-insight" class="hint" style="margin-top:12px;"></div>
+    </div>
+
+    <!-- ENGINE 2: SELF-ATTENTION FLASHLIGHT -->
+    <div class="card">
+      <h2>2. Đèn pin Self-Attention (αᵢ) — Giải thích hộp đen AI (Xem trước Tiết 2!)</h2>
+      <div class="controls">
+        <button class="btn active" onclick="pickAttn(0, this)">🚨 Cấp cứu (URGENT)</button>
+        <button class="btn" onclick="pickAttn(1, this)">✅ Phủ định (NORMAL)</button>
+        <button class="btn" onclick="pickAttn(2, this)">💳 Ngân hàng (BANKING)</button>
+        <button class="btn" onclick="pickAttn(3, this)">📢 Tin rác (SPAM)</button>
+        <div style="margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12px;">
+          <span style="color:var(--muted);">Độ hội tụ đèn pin:</span>
+          <input id="temp-rng" type="range" min="0.3" max="2.5" step="0.1" value="1.0" oninput="renderAttn()" style="accent-color:var(--attn);width:110px;" />
+          <span id="temp-val" style="font-family:ui-monospace,monospace;">T=1.0</span>
+        </div>
+      </div>
+
+      <div id="attn-words" class="attn-words"></div>
+      <div id="attn-note" class="hint" style="border-left-color:var(--attn);"></div>
+    </div>
+  </div>
+
+  <script>
+    const SENTS = {
+      A: {
+        label: "NORMAL",
+        words: ["con", "hết", "sốt", "rồi", "không", "cần", "cấp", "cứu"],
+        z:     [0.35, 0.88, 0.72, 0.15, 0.94, 0.70, 0.45, 0.45],
+        notes: [
+          "Mở đầu chủ thể: 'con' (mở van nhẹ z=0.35).",
+          "Tín hiệu an toàn mạnh: 'hết' mở van z=0.88 báo hiệu triệu chứng đã kết thúc!",
+          "Toa xuôi thấy 'con hết → sốt' (đã khỏi); Toa ngược mang 'cấp cứu ← cần ← không ← rồi' → Bi-GRU biết chắc là ĐÃ KHỎI!",
+          "Từ đệm 'rồi': van z=0.15 đóng hẹp lại để bảo toàn trí nhớ 'hết sốt' không bị trôi!",
+          "Từ phủ định then chốt 'không': mở van z=0.94 lật ngược nghĩa cụm 'cần cấp cứu' phía sau!",
+          "Toa xuôi mang 'không' áp thẳng lên 'cần' → 'không cần'!",
+          "Dù gặp chữ 'cấp', trí nhớ xuôi đã giữ chặt 'hết sốt + không cần' nên không báo động giả!",
+          "Kết thúc câu an toàn → dự đoán NORMAL!"
+        ]
+      },
+      B: {
+        label: "URGENT",
+        words: ["con", "sốt", "không", "hết", "rồi", "cần", "cấp", "cứu"],
+        z:     [0.35, 0.86, 0.95, 0.88, 0.15, 0.82, 0.96, 0.96],
+        notes: [
+          "Mở đầu chủ thể: 'con'.",
+          "Tại chữ 'sốt': Toa xuôi mới thấy 'con sốt', NHƯNG Toa ngược mang sẵn 'cấp cứu ← cần ← hết ← không' → báo nguy khẩn cấp ngay tại vị trí t=1!",
+          "Từ phủ định 'không' đứng NGAY TRƯỚC 'hết' (z=0.95) → đảo ngược thành 'CHƯA KHỎI'!",
+          "Ghép 'không + hết' làm tăng vọt mức cảnh báo y tế!",
+          "Từ đệm 'rồi': khóa van z=0.15 để giữ nguyên trạng thái nguy cấp.",
+          "Khẳng định 'cần' (không có chữ 'không' đứng trước!) → xác nhận cần hỗ trợ!",
+          "Từ khóa 'cấp' mở van tối đa z=0.96!",
+          "Từ khóa 'cứu' mở van tối đa z=0.96 → dự đoán URGENT (99%)!"
+        ]
+      }
+    };
+
+    let curSent = "A", curIdx = 2, timer = null;
+
+    function pickSent(k) {
+      curSent = k; curIdx = k === "A" ? 2 : 1;
+      document.getElementById("btn-sent-a").classList.toggle("active", k === "A");
+      document.getElementById("btn-sent-b").classList.toggle("active", k === "B");
+      renderGRU();
+    }
+
+    function stepTok(d) {
+      const len = SENTS[curSent].words.length;
+      curIdx = (curIdx + d + len) % len;
+      renderGRU();
+    }
+
+    function togglePlay() {
+      if (timer) { clearInterval(timer); timer = null; document.getElementById("btn-play").textContent = "▶ Tự chạy toa tàu"; }
+      else {
+        document.getElementById("btn-play").textContent = "⏸ Tạm dừng";
+        timer = setInterval(() => stepTok(1), 1100);
+      }
+    }
+
+    function renderGRU() {
+      const s = SENTS[curSent];
+      document.getElementById("tokens-row").innerHTML = s.words.map((w, i) => {
+        const cls = [
+          "tok",
+          i <= curIdx ? "seen-fwd" : "",
+          i >= curIdx ? "seen-bwd" : "",
+          i === curIdx ? "focus" : ""
+        ].join(" ");
+        return `
+          <div class="${cls}" onclick="curIdx=${i};renderGRU();">
+            <div class="idx">t = ${i}</div>
+            <div class="w">${w}</div>
+            <div class="gate" style="color:${s.z[i] > 0.7 ? '#38bdf8' : '#64748b'}">z=${s.z[i].toFixed(2)}</div>
+          </div>`;
+      }).join("");
+
+      const fwdWords = s.words.slice(0, curIdx + 1).join(" → ");
+      const bwdWords = s.words.slice(curIdx).slice().reverse().join(" → ");
+      document.getElementById("fwd-text").innerHTML = `Đã đọc từ trái: <b style="color:#e2e8f0">${fwdWords}</b>`;
+      document.getElementById("bwd-text").innerHTML = `Đã đọc từ phải: <b style="color:#e2e8f0">${bwdWords}</b>`;
+      document.getElementById("z-val").textContent = s.z[curIdx].toFixed(2);
+      document.getElementById("z-bar").style.width = `${s.z[curIdx] * 100}%`;
+      document.getElementById("gru-insight").innerHTML = `<b>Tại t=${curIdx} ("${s.words[curIdx]}"):</b> ${s.notes[curIdx]}`;
+    }
+
+    const ATTN_SAMPLES = [
+      { label: "URGENT", color: "244,63,94", words: ["anh","ơi","con","sốt","cao","đưa","đi","bệnh","viện","cấp","cứu","gấp"], logits: [-0.8,-0.9,0.2,1.9,1.1,0.1,-0.4,1.6,1.5,2.4,2.5,2.1] },
+      { label: "NORMAL", color: "16,185,129", words: ["con","hết","sốt","rồi","không","cần","cấp","cứu","nhé"], logits: [0.1,2.3,1.2,-0.5,2.6,1.6,0.5,0.5,-0.9] },
+      { label: "BANKING", color: "245,158,11", words: ["mã","otp","xác","thực","giao","dịch","chuyển","khoản","là","482910"], logits: [0.8,2.9,1.2,0.8,1.9,1.8,2.1,2.0,-1.0,1.4] },
+      { label: "SPAM", color: "168,85,247", words: ["khuyến","mãi","sốc","giảm","giá","70%","nhận","voucher","ngay"], logits: [2.4,2.5,1.2,2.0,1.9,1.8,0.4,2.3,0.2] }
+    ];
+    let curAttn = 0;
+
+    function pickAttn(i, btn) {
+      curAttn = i;
+      btn.parentElement.querySelectorAll("button.btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderAttn();
+    }
+
+    function renderAttn() {
+      const T = parseFloat(document.getElementById("temp-rng").value);
+      document.getElementById("temp-val").textContent = `T=${T.toFixed(1)}`;
+      const sample = ATTN_SAMPLES[curAttn];
+      const scaled = sample.logits.map(v => v / T);
+      const m = Math.max(...scaled);
+      const exps = scaled.map(v => Math.exp(v - m));
+      const sum = exps.reduce((a, b) => a + b, 0);
+      const alphas = exps.map(e => e / sum);
+      const maxA = Math.max(...alphas);
+
+      document.getElementById("attn-words").innerHTML = sample.words.map((w, i) => {
+        const a = alphas[i];
+        const intensity = 0.08 + 0.78 * (a / maxA);
+        return `
+          <div class="aw" style="background:rgba(${sample.color},${intensity.toFixed(2)});border-color:rgba(${sample.color},${Math.min(1, intensity+0.25).toFixed(2)});">
+            <span style="font-weight:700;font-size:14px;">${w}</span>
+            <span class="pct">α=${(a*100).toFixed(1)}%</span>
+          </div>`;
+      }).join("");
+
+      const top = sample.words.map((w, i) => ({ w, a: alphas[i] })).sort((a, b) => b.a - a.a).slice(0, 3);
+      document.getElementById("attn-note").innerHTML =
+        `🔦 <b>Giải thích XAI (Nhãn ${sample.label}):</b> Tổng tất cả trọng số <code>Σ αᵢ = 100.0%</code>. AI tập trung mạnh nhất vào: ` +
+        top.map(x => `<b>"${x.w}" (${(x.a*100).toFixed(1)}%)</b>`).join(", ") +
+        `. <i>(Thử kéo T nhỏ xuống 0.3 để thấy đèn pin gom tia gắt hơn, hoặc T=2.5 để biến về trung bình đều Mean Pooling!)</i>`;
+    }
+
+    renderGRU();
+    renderAttn();
+  </script>
+</body>
+</html>
