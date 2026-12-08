@@ -53,8 +53,16 @@ def build_vocab_and_encode(
     3. Gọi hàm có sẵn `encode_sentence(t, word_to_id, max_len)` cho từng câu trong `train_texts` và `test_texts`.
     4. Chuyển thành `np.array(..., dtype=np.int64)` và trả về `(word_to_id, X_train_ids, X_test_ids)`.
     """
-    raise NotImplementedError("Hãy hoàn thiện TODO 1: build_vocab_and_encode")
-
+    word_to_id: dict[str, int] = {"<PAD>": PAD_ID, "<UNK>": UNK_ID}
+    set_of_words = set()
+    for text in train_texts:
+        tokens = normalize_vn_message(text)
+        set_of_words.update(tokens)
+    for idx, word in enumerate(sorted(set_of_words), start=2):
+        word_to_id[word] = idx
+    X_train_ids = np.array([encode_sentence(t, word_to_id, max_len) for t in train_texts], dtype=np.int64)
+    X_test_ids = np.array([encode_sentence(t, word_to_id, max_len) for t in test_texts], dtype=np.int64)
+    return word_to_id, X_train_ids, X_test_ids
 
 class SelfAttentionPooling(nn.Module):
     """
@@ -80,15 +88,19 @@ class SelfAttentionPooling(nn.Module):
 
     def __init__(self, hidden_size: int) -> None:
         super().__init__()
-        raise NotImplementedError("Hãy hoàn thiện TODO 2 (__init__)")
+        self.attn = nn.Linear(hidden_size, hidden_size)
+        self.v = nn.Linear(hidden_size, 1, bias=False)
 
     def forward(
         self,
         gru_out: torch.Tensor,
         pad_mask: torch.Tensor,
     ) -> tuple[torch.Tensor, torch.Tensor]:
-        raise NotImplementedError("Hãy hoàn thiện TODO 2 (forward)")
-
+        scores =self.v(torch.tanh(self.attn(gru_out))).squeeze(-1)
+        scores = scores.masked_fill(~pad_mask, -1e9)
+        attn_weights = torch.softmax(scores, dim=1)
+        context = torch.sum(gru_out * attn_weights.unsqueeze(-1), dim=1)
+        return context, attn_weights
 
 class BiGRUAttentionClassifier(nn.Module):
     """
@@ -118,10 +130,19 @@ class BiGRUAttentionClassifier(nn.Module):
         dropout: float = 0.3,
     ) -> None:
         super().__init__()
-        raise NotImplementedError("Hãy hoàn thiện TODO 3 (__init__)")
-
+        self.embedding = nn.Embedding(vocab_size, embed_dim, padding_idx=PAD_ID)
+        self.gru = nn.GRU(embed_dim, hidden_dim, batch_first=True, bidirectional=True)
+        self.attn_pooling = SelfAttentionPooling(2 * hidden_dim)
+        self.dropout = nn.Dropout(dropout)
+        self.classifier = nn.Linear(2 * hidden_dim, num_classes)
     def forward(self, token_ids: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
-        raise NotImplementedError("Hãy hoàn thiện TODO 3 (forward)")
+        emb = self.embedding(token_ids)
+        gru_out, _ = self.gru(emb)
+        pad_mask = token_ids != PAD_ID
+        context, attn_weights = self.attn_pooling(gru_out, pad_mask)
+        context = self.dropout(context)
+        logits = self.classifier(context)
+        return logits, attn_weights
 
 
 def train_bigru(
