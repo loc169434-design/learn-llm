@@ -7,7 +7,7 @@
 
 ---
 
-## 2. Tiến độ hiện tại (Cập nhật: 08/12/2026)
+## 2. Tiến độ hiện tại (Cập nhật: 09/12/2026)
 
 ### ✅ Đã hoàn thành
 - **Bài 1 – 12:** Python cơ bản, JSON, Pydantic, HTTP Client, FastAPI CRUD + `pytest` (`main.py`, `test_main.py` — 8/8 pass).
@@ -29,7 +29,7 @@
 
 ---
 
-### ⏳ Đang làm (Cập nhật: 08/12/2026)
+### ⏳ Đang làm (Cập nhật: 09/12/2026)
 1. **Phòng thí nghiệm Tự Train AI & Nghiên cứu trình TS. Bùi Thanh Hùng (`ai_research_lab/` + `research_thay_hung/`):**
    - Đã tổng hợp toàn bộ công trình nghiên cứu của thầy trong [research_thay_hung/README.md](research_thay_hung/README.md).
    - **Lộ trình 14 ngày hiểu bản chất lý thuyết & tự train model:** Theo dõi tại [ai_research_lab/PROGRESS_TRACKER.md](ai_research_lab/PROGRESS_TRACKER.md).
@@ -40,7 +40,7 @@
    - **✅ Đã hoàn thành Ngày 03 (`day03_loss_and_gradient_descent`):** Pass 100% `lab03_gradient_descent_from_scratch.py` bằng NumPy thuần (`0` dòng `sklearn.fit`): Loss giảm mượt `1.3863 -> 0.3831 -> 0.0849`, đạt `Test Acc=83.3%`, `Macro-F1=0.831` ngang ngửa Linear SVM.
    - **✅ Đã hoàn thành Ngày 04 (`day04_pytorch_mlp_and_backprop`):** Pass 100% `lab04_pytorch_mlp.py` trên **GPU Apple Silicon (`mps`, PyTorch `2.14.1`)**. Ablation `LINEAR` / `ReLU` / `GELU` đều đạt `Train Acc=100.0%`, `Test Acc=83.3%`, `Macro-F1=0.831`, `URGENT Recall=100.0%` (khẳng định nguyên lý khoa học: với tập nhỏ 36 mẫu / 384 chiều TF-IDF đã tách tuyến tính được, MLP chưa vượt Linear SVM!). Dự đoán đúng **3/3 câu mới** (`URGENT 99.8%`, `BANKING 85.6%`, `SPAM 79.6%`).
    - **✅ Đã hoàn thành Ngày 05 (`day05_bigru_and_self_attention`):** Pass 100% `lab05_bigru_attention.py` trên **GPU `mps`** (`Vocab=386`, `Loss 1.3947->0.0004`). Đèn pin XAI Self-Attention rọi trúng 3/3 câu mới (`'bệnh' 82.7%`, `'tài'+'khoản' 99.8%`, `'mua' 88.7%`), đồng thời ghi nhận phát hiện thực nghiệm đắt giá: train `nn.Embedding + Bi-GRU` từ đầu trên 36 câu bị **Cold-Start Overfitting (`Train 100% / Test 33.3%`)** → chứng minh tại sao bắt buộc cần **Transfer Learning (Ngày 06)**!
-   - **⏳ Kế tiếp — Ngày 06 (`day06_finetune_transformer_vn`):** Cơ chế `Transformer` (`Multi-Head Self-Attention`), `Transfer Learning` & tự Fine-tune model tiếng Việt (áp dụng quy tắc mới: 0 dòng code giải trong docstring + kèm bảng *Tại sao / Công thức / Tên hàm / Kotlin* chi tiết!).
+   - **⏳ Đang học Ngày 06 (`day06_finetune_transformer_vn`):** Đã cài `transformers 5.20.2`, hoàn thành Lý thuyết Tiết 1 + Tiết 2 (`THEORY_DAY06.md`), sổ tay giải thích tiếng Việt đời thường (`GIAI_THICH_DE_HIEU_DAY06.md`), web mô phỏng (`visual_day06_transformer_qkv.html`) & cập nhật `PYTHON_VS_KOTLIN_CHEATSHEET.md`. **Bước kế tiếp:** Dựng và tự code `lab06_finetune_transformer.py` (không lộ code trong docstring, kèm bảng *Tại sao / Công thức / Tên hàm / Kotlin*)!
 2. **Kế tiếp lộ trình GenAI & `DriveSafeAI`:**
    - **✅ Đã hoàn thành Bài 23 (`lesson23.py` + `test_lesson23.py`):** Đạt `21/21` pytest toàn repo + chạy thực nghiệm thật với Gemini thành công 100%.
    - **⏳ Kế tiếp (`Module 4 DriveSafeAI`):** Nối Retrofit từ App Android `DriveSafeAI` vào Backend thật (`triage`, `compose-reply`, `manual/ask`) + `BluetoothCarReceiver` + Dockerize Backend.

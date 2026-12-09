@@ -148,6 +148,10 @@ Hãy nhớ khẩu quyết:
 | **Mạng chuỗi 2 chiều `Bi-GRU`** | `runningFold` xuôi + ngược rồi `a + b` | `nn.GRU(E, H, batch_first=True, bidirectional=True)` | Trả về `(gru_out, h_n)`; `gru_out` có shape **`(B, L, 2*H)`**! |
 | **Thêm / Bỏ 1 chiều cỡ `1`** | Bọc `listOf(x)` / mở `list.single()` | `t.unsqueeze(-1)` / `t.squeeze(-1)` | VD `(B, L)` → `(B, L, 1)` để nhân từng từ với `(B, L, 2H)`! |
 | **Mặt nạ che `<PAD>` (Attention)** | `if (!isReal) -1e9 else score` | `scores.masked_fill(~pad_mask, -1e9)` | `~` là đảo boolean (`!`) của PyTorch Tensor; phải che **`-1e9`** (không phải `0`!) |
+| **HuggingFace Tokenizer (Ngày 06)** | Tự cắt từ + đệm 0 bằng tay | `tokenizer(texts, padding=True, truncation=True, return_tensors="pt")` | Trả về `input_ids (B, L)` và `attention_mask (B, L)` (`1`=thật, `0`=PAD) |
+| **Nạp Pretrained Backbone** | `ModelFactory.load(name)` | `AutoModel.from_pretrained(model_name)` | `outputs.last_hidden_state` có shape `(B, L, D)` (VD `D = 384`) |
+| **Đóng băng trọng số (Freeze)** | Đặt biến thành `val` (read-only) | `for p in encoder.parameters(): p.requires_grad = False` | Tắt cập nhật Autograd cho Backbone để chống Overfitting trên ít dữ liệu |
+| **Kẹp cận dưới chống chia 0** | `count.coerceAtLeast(1e-9)` | `tensor.clamp(min=1e-9)` | Dùng ở mẫu số của `Masked Mean Pooling` |
 
 ---
 

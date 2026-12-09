@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ngày 06 — Động Cơ Trực Quan: Transformer Q-K-V Multi-Head, Subword BPE & Transfer Learning</title>
+  <style>
+    :root {
+      --bg: #0f172a; --card: #1e293b; --border: #334155; --text: #f1f5f9;
+      --muted: #94a3b8; --accent: #38bdf8; --good: #10b981; --warn: #f59e0b; --bad: #f43f5e; --purple: #a78bfa;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--text); padding: 24px; line-height: 1.5; }
+    .container { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+    header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border-bottom: 1px solid var(--border); padding-bottom: 14px; }
+    header h1 { font-size: 22px; color: var(--accent); }
+    header p { color: var(--muted); font-size: 13px; }
+    .nav-btn { text-decoration: none; color: var(--text); background: var(--card); border: 1px solid var(--border); padding: 6px 12px; border-radius: 8px; font-size: 13px; }
+    .nav-btn:hover { border-color: var(--accent); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+    .card h2 { font-size: 16px; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; padding: 10px 12px; background: #0b1220; border-radius: 10px; border: 1px solid var(--border); }
+    button.btn {
+      padding: 7px 13px; border-radius: 8px; border: 1px solid var(--border);
+      background: #1e293b; color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    button.btn:hover { border-color: var(--accent); }
+    button.btn.active { border-color: var(--good); color: #34d399; background: rgba(16,185,129,.15); }
+    button.btn.purple { border-color: var(--purple); color: #c4b5fd; background: rgba(167,139,250,.15); }
+    button.btn.danger { border-color: var(--bad); color: #fda4af; background: rgba(244,63,94,.16); }
+    .grid-qkv { display: grid; grid-template-columns: 1.1fr 1fr; gap: 16px; align-items: start; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 860px) { .grid-qkv, .grid-2 { grid-template-columns: 1fr; } }
+    .q-tokens { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .q-tok {
+      padding: 8px 12px; border-radius: 8px; border: 1.5px solid var(--border); background: #0b1220;
+      color: var(--text); font-family: ui-monospace, monospace; font-size: 13px; cursor: pointer;
+    }
+    .q-tok.selected { border-color: var(--accent); background: rgba(56,189,248,.22); font-weight: 700; }
+    .k-bars { display: flex; flex-direction: column; gap: 7px; }
+    .k-row { display: grid; grid-template-columns: 82px 1fr 52px; align-items: center; gap: 10px; font-size: 13px; font-family: ui-monospace, monospace; }
+    .bar-bg { height: 20px; background: #0b1220; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+    .bar-fill { height: 100%; transition: width 0.25s ease; }
+    table.hm { width: 100%; border-collapse: collapse; font-family: ui-monospace, monospace; font-size: 11px; }
+    table.hm th, table.hm td { border: 1px solid var(--border); padding: 5px 4px; text-align: center; }
+    table.hm th { color: var(--muted); background: #0b1220; }
+    .formula-box { margin-top: 10px; padding: 10px 12px; background: #0b1220; border-left: 3px solid var(--accent); border-radius: 6px; font-size: 13px; color: #e2e8f0; }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .chip { padding: 6px 11px; border-radius: 8px; font-family: ui-monospace, monospace; font-size: 13px; font-weight: 700; border: 1px solid var(--border); }
+    .chip.unk { background: rgba(244,63,94,.2); border-color: var(--bad); color: #fda4af; }
+    .chip.sub { background: rgba(16,185,129,.18); border-color: var(--good); color: #6ee7b7; }
+    .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
+    .stat { background: #0b1220; border: 1px solid var(--border); border-radius: 8px; padding: 10px; text-align: center; }
+    .stat .k { font-size: 11px; color: var(--muted); }
+    .stat .v { font-size: 18px; font-weight: 800; font-family: ui-monospace, monospace; margin-top: 3px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>⚡ Ngày 06 — Động Cơ Trực Quan: Transformer `Q-K-V` Multi-Head, `Subword BPE` & `Transfer Learning`</h1>
+        <p>Chọn 1 từ (Query Q) để xem nó nhìn thẳng khắp cả câu (Keys K) trong 1 bước nhảy song song, chuyển đổi giữa các Head, băm từ lạ bằng Subword BPE và so sánh Fine-tuning `lr=2e-5` vs Quên Thảm Họa `lr=1e-2`!</p>
+      </div>
+      <a class="nav-btn" href="../VISUAL_LAB_HUB.html">← Về Bảo Tàng Hub</a>
+    </header>
+
+    <!-- PANEL 1: Q-K-V Multi-Head Self-Attention Matrix -->
+    <section class="card">
+      <h2>1. Ma Trận `Q-K-V` Multi-Head Self-Attention (Mọi Từ Nhìn Nhau Song Song Trong 1 Bước!)</h2>
+      <div class="controls">
+        <span style="font-size:12px;color:var(--muted)">Chọn câu:</span>
+        <button id="s-0" class="btn active" onclick="pickSent(0)">"xe nóng máy đừng mở nắp nó"</button>
+        <button id="s-1" class="btn" onclick="pickSent(1)">"không sao đâu đừng gấp anh"</button>
+        <span style="flex:1"></span>
+        <span style="font-size:12px;color:var(--muted)">Chọn Đầu chú ý:</span>
+        <button id="h-0" class="btn active" onclick="pickHead(0)">Head 1 (Liên kết danh từ)</button>
+        <button id="h-1" class="btn" onclick="pickHead(1)">Head 2 (Phủ định / Cảnh báo)</button>
+      </div>
+
+      <p style="font-size:13px;color:var(--muted);margin-bottom:8px">Bấm vào <strong>1 từ làm Query (Qᵢ)</strong> để xem nó phân bổ 100% lực chú ý <code>Softmax(Q·Kᵀ / √dₖ)</code> sang các Key (Kⱼ):</p>
+      <div class="q-tokens" id="q-tokens"></div>
+
+      <div class="grid-qkv">
+        <div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:6px">Chiếu đèn pin từ Query <strong id="q-name" style="color:var(--accent)"></strong> sang từng Key:</div>
+          <div class="k-bars" id="k-bars"></div>
+        </div>
+        <div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:6px">Toàn cảnh Ma trận Attention L × L (Hàng = Query, Cột = Key):</div>
+          <table class="hm" id="hm-table"></table>
+        </div>
+      </div>
+
+      <div class="formula-box" id="qkv-explain"></div>
+    </section>
+
+    <!-- PANEL 2: Subword BPE Tokenizer vs Word-Level <UNK> -->
+    <section class="card">
+      <h2>2. Vũ Khí Xóa Sổ `&lt;UNK&gt;`: Word Vocab (Ngày 05) vs Subword BPE Tokenizer (Ngày 06)</h2>
+      <div class="controls">
+        <span style="font-size:12px;color:var(--muted)">Thử từ mới / viết dính / tiếng lóng:</span>
+        <button class="btn active" id="tok-0" onclick="pickWord(0)">chuyểnkhoản</button>
+        <button class="btn" id="tok-1" onclick="pickWord(1)">cấpcứugấp</button>
+        <button class="btn" id="tok-2" onclick="pickWord(2)">Vietcombank</button>
+        <button class="btn" id="tok-3" onclick="pickWord(3)">khôngsaođâu</button>
+      </div>
+      <div class="grid-2">
+        <div style="background:#0b1220;border:1px solid var(--border);border-radius:10px;padding:14px">
+          <div style="font-size:12px;color:#fda4af;font-weight:700">❌ Word-Level Vocab (Ngày 05 — 386 từ Train)</div>
+          <div class="chip-row" id="word-old"></div>
+          <p style="font-size:12px;color:var(--muted);margin-top:8px">Chỉ cần dính chữ hoặc chưa từng xuất hiện trong 36 câu Train → chết ngay thành <code>&lt;UNK&gt; (ID=1)</code>, mất 100% nghĩa!</p>
+        </div>
+        <div style="background:#0b1220;border:1px solid var(--border);border-radius:10px;padding:14px">
+          <div style="font-size:12px;color:#6ee7b7;font-weight:700">✅ Subword Tokenizer BPE (Transformer Ngày 06)</div>
+          <div class="chip-row" id="word-sub"></div>
+          <p style="font-size:12px;color:var(--muted);margin-top:8px" id="sub-note"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 3: Transfer Learning Strategy & Catastrophic Forgetting -->
+    <section class="card">
+      <h2>3. Thí Nghiệm Transfer Learning Trên 36 Câu Train (Tại Sao `lr = 2e-5` Cứu Nguy?)</h2>
+      <div class="controls">
+        <button id="tf-0" class="btn" onclick="pickTf(0)">1. Train từ đầu (Bi-GRU Ngày 05)</button>
+        <button id="tf-1" class="btn active" onclick="pickTf(1)">2. Freeze Backbone (Feature Extraction)</button>
+        <button id="tf-2" class="btn" onclick="pickTf(2)">3. Fine-tune chuẩn (lr = 3e-5)</button>
+        <button id="tf-3" class="btn" onclick="pickTf(3)">4. Fine-tune sai lr = 1e-2 (Quên Thảm Họa!)</button>
+      </div>
+      <div class="stat-grid">
+        <div class="stat"><div class="k">Tri thức Tiếng Việt sẵn có</div><div class="v" id="tf-know">100%</div></div>
+        <div class="stat"><div class="k">Rủi ro Overfitting (36 câu)</div><div class="v" id="tf-risk">Rất thấp</div></div>
+        <div class="stat"><div class="k">Hiệu quả Test & Từ đồng nghĩa</div><div class="v" id="tf-res">Rất cao!</div></div>
+      </div>
+      <div class="formula-box" id="tf-note"></div>
+    </section>
+  </div>
+
+  <script>
+    // ============== PANEL 1: Q-K-V MULTI-HEAD ==============
+    const SENTS = [
+      {
+        words: ['xe', 'nóng', 'máy', 'đừng', 'mở', 'nắp', 'nó'],
+        defaultQ: 6,
+        heads: [
+          {
+            name: 'Head 1 (Đại từ / Thực thể)',
+            note: 'Head 1 chuyên giải nghĩa đại từ: chữ "nó" (cuối câu) chiếu Query thẳng về "nắp" (52%) và "xe" (26%) trong ĐÚNG 1 bước nhảy song song!',
+            mat: [
+              [0.52, 0.16, 0.18, 0.03, 0.03, 0.04, 0.04],
+              [0.24, 0.40, 0.28, 0.02, 0.02, 0.02, 0.02],
+              [0.34, 0.28, 0.30, 0.02, 0.02, 0.02, 0.02],
+              [0.05, 0.05, 0.05, 0.35, 0.36, 0.10, 0.04],
+              [0.06, 0.04, 0.04, 0.24, 0.28, 0.28, 0.06],
+              [0.22, 0.08, 0.12, 0.05, 0.18, 0.29, 0.06],
+              [0.26, 0.04, 0.08, 0.02, 0.04, 0.52, 0.04]
+            ]
+          },
+          {
+            name: 'Head 2 (Cảnh báo / Hành động cấm)',
+            note: 'Head 2 chuyên săn cụm cảnh báo nguy hiểm: khi đứng ở "mở", nó lập tức khóa chặt vào "đừng" (46%) và "nóng" (26%) để hiểu đây là hành động BỊ CẤM!',
+            mat: [
+              [0.30, 0.35, 0.20, 0.05, 0.05, 0.03, 0.02],
+              [0.10, 0.44, 0.26, 0.10, 0.05, 0.03, 0.02],
+              [0.12, 0.48, 0.25, 0.07, 0.04, 0.02, 0.02],
+              [0.03, 0.18, 0.06, 0.30, 0.35, 0.06, 0.02],
+              [0.03, 0.26, 0.08, 0.46, 0.11, 0.04, 0.02],
+              [0.05, 0.22, 0.10, 0.28, 0.25, 0.08, 0.02],
+              [0.10, 0.18, 0.10, 0.22, 0.24, 0.12, 0.04]
+            ]
+          }
+        ]
+      },
+      {
+        words: ['không', 'sao', 'đâu', 'đừng', 'gấp', 'anh'],
+        defaultQ: 4,
+        heads: [
+          {
+            name: 'Head 1 (Cụm danh xưng / Cấu trúc)',
+            note: 'Head 1 gom cấu trúc cụm từ kề nhau: "không + sao", "đừng + gấp", "anh" ở cuối câu.',
+            mat: [
+              [0.42, 0.40, 0.08, 0.04, 0.04, 0.02],
+              [0.44, 0.36, 0.12, 0.03, 0.03, 0.02],
+              [0.20, 0.38, 0.28, 0.06, 0.04, 0.04],
+              [0.08, 0.06, 0.06, 0.38, 0.38, 0.04],
+              [0.08, 0.06, 0.04, 0.44, 0.32, 0.06],
+              [0.06, 0.08, 0.10, 0.12, 0.14, 0.50]
+            ]
+          },
+          {
+            name: 'Head 2 (Phủ định đảo nghĩa)',
+            note: 'Head 2 là "cảnh sát phủ định": tại từ "gấp", nó rọi thẳng 54% về "đừng" và 28% về "không" → đảo ngược hoàn toàn từ URGENT thành NORMAL!',
+            mat: [
+              [0.34, 0.28, 0.06, 0.16, 0.14, 0.02],
+              [0.48, 0.24, 0.10, 0.10, 0.06, 0.02],
+              [0.30, 0.30, 0.16, 0.14, 0.08, 0.02],
+              [0.24, 0.10, 0.04, 0.26, 0.34, 0.02],
+              [0.28, 0.06, 0.02, 0.54, 0.08, 0.02],
+              [0.18, 0.14, 0.12, 0.22, 0.14, 0.20]
+            ]
+          }
+        ]
+      }
+    ];
+    let curSent = 0, curHead = 0, curQ = 6;
+
+    function pickSent(i) {
+      curSent = i;
+      curQ = SENTS[i].defaultQ;
+      document.getElementById('s-0').className = 'btn' + (i === 0 ? ' active' : '');
+      document.getElementById('s-1').className = 'btn' + (i === 1 ? ' active' : '');
+      renderQkv();
+    }
+    function pickHead(h) {
+      curHead = h;
+      document.getElementById('h-0').className = 'btn' + (h === 0 ? ' active' : '');
+      document.getElementById('h-1').className = 'btn' + (h === 1 ? ' purple' : '');
+      renderQkv();
+    }
+    function renderQkv() {
+      const s = SENTS[curSent], h = s.heads[curHead];
+      const qBox = document.getElementById('q-tokens');
+      qBox.innerHTML = '';
+      s.words.forEach((w, i) => {
+        const b = document.createElement('button');
+        b.className = 'q-tok' + (i === curQ ? ' selected' : '');
+        b.textContent = `Q[${i}]: ${w}`;
+        b.onclick = () => { curQ = i; renderQkv(); };
+        qBox.appendChild(b);
+      });
+
+      document.getElementById('q-name').textContent = `"${s.words[curQ]}"`;
+      const row = h.mat[curQ];
+      const bars = document.getElementById('k-bars');
+      const col = curHead === 0 ? '#10b981' : '#a78bfa';
+      bars.innerHTML = s.words.map((w, j) => `
+        <div class="k-row">
+          <span>K[${j}]: ${w}</span>
+          <div class="bar-bg"><div class="bar-fill" style="width:${(row[j]*100).toFixed(1)}%;background:${col}"></div></div>
+          <span style="text-align:right;font-weight:700">${Math.round(row[j]*100)}%</span>
+        </div>
+      `).join('');
+
+      // Full heatmap table
+      const hm = document.getElementById('hm-table');
+      let html = '<tr><th>Q \\ K</th>' + s.words.map(w => `<th>${w}</th>`).join('') + '</tr>';
+      s.words.forEach((wq, r) => {
+        html += `<tr><th style="${r===curQ?'color:#38bdf8;':''}">${wq}</th>`;
+        s.words.forEach((_, c) => {
+          const val = h.mat[r][c];
+          const rgb = curHead === 0 ? '16,185,129' : '167,139,250';
+          const outline = r === curQ ? 'outline:1px solid #38bdf8;' : '';
+          html += `<td style="background:rgba(${rgb},${(val*1.25).toFixed(2)});${outline}">${Math.round(val*100)}</td>`;
+        });
+        html += '</tr>';
+      });
+      hm.innerHTML = html;
+      document.getElementById('qkv-explain').innerHTML = `🔦 <strong>${h.name}:</strong> ${h.note}`;
+    }
+
+    // ============== PANEL 2: SUBWORD BPE ==============
+    const TOK_CASES = [
+      { raw: 'chuyểnkhoản', sub: ['chuyển', '##khoản'], note: 'BPE tách gọn thành 2 mảnh quen thuộc "chuyển" + "##khoản" → Transformer hiểu ngay đây là ngữ cảnh BANKING dù gõ dính không có dấu cách!' },
+      { raw: 'cấpcứugấp', sub: ['cấp', '##cứu', '##gấp'], note: 'BPE tách sạch 3 mảnh cốt lõi → kích hoạt ngay cảnh báo URGENT với 0% <UNK>!' },
+      { raw: 'Vietcombank', sub: ['Viet', '##com', '##bank'], note: 'Kể cả tên ngân hàng mới chưa từng có trong tập Train, mảnh "##bank" đủ để Transformer hiểu ngay đây là BANKING!' },
+      { raw: 'khôngsaođâu', sub: ['không', '##sao', '##đâu'], note: 'Tách đúng 3 mảnh phủ định trấn an → giữ nguyên ý nghĩa NORMAL!' }
+    ];
+    function pickWord(i) {
+      for (let k = 0; k < 4; k++) document.getElementById(`tok-${k}`).className = 'btn' + (k === i ? ' active' : '');
+      const t = TOK_CASES[i];
+      document.getElementById('word-old').innerHTML = `<span class="chip unk">"${t.raw}" → &lt;UNK&gt; (ID = 1)</span>`;
+      document.getElementById('word-sub').innerHTML = t.sub.map((s, idx) => `<span class="chip sub">${s} (id_${idx+1})</span>`).join('');
+      document.getElementById('sub-note').textContent = t.note;
+    }
+
+    // ============== PANEL 3: TRANSFER LEARNING ==============
+    const TF_CASES = [
+      {
+        know: '0% (Học từ đầu)', risk: 'RẤT CAO', res: '33.3% (lab05)',
+        kCol: '#f43f5e', rCol: '#f43f5e', resCol: '#f43f5e',
+        note: '❌ Như thực nghiệm Ngày 05: ~30K tham số học từ đầu trên 36 câu bị Cold-Start Overfitting nặng, gặp từ đồng nghĩa mới ở tập Test là mù!'
+      },
+      {
+        know: '100% (Đóng băng)', risk: 'RẤT THẤP', res: 'Cao & Ổn định',
+        kCol: '#10b981', rCol: '#10b981', resCol: '#10b981',
+        note: '✅ Feature Extraction (Freeze Backbone): Đóng băng toàn bộ Transformer (`requires_grad=False`), chỉ huấn luyện 1 lớp Linear nhỏ trên vector ngữ nghĩa → không thể làm hỏng kiến thức tiếng Việt, chống Overfitting cực đỉnh trên 36 câu!'
+      },
+      {
+        know: '100% (Chỉnh tinh tế)', risk: 'THẤP', res: 'Tối ưu nhất',
+        kCol: '#10b981', rCol: '#38bdf8', resCol: '#10b981',
+        note: '✨ Fine-tuning chuẩn (`lr = 2e-5 .. 5e-5`, vài Epoch): Nhích nhẹ toàn bộ trọng số để thích nghi riêng với giọng văn tin nhắn tài xế mà vẫn bảo toàn 100% kho từ đồng nghĩa tiếng Việt!'
+      },
+      {
+        know: 'BỊ PHÁ HỦY!', risk: 'CỰC NGUY HIỂM', res: 'Rơi tự do (~25%)',
+        kCol: '#f43f5e', rCol: '#f43f5e', resCol: '#f43f5e',
+        note: '💥 Quên Thảm Họa (Catastrophic Forgetting)! Dùng `lr = 1e-2` (giống Ngày 04) cho Pretrained Transformer sẽ tạo bước cập nhật khổng lồ thổi bay toàn bộ tri thức tiếng Việt đã Pre-train hàng triệu đô!'
+      }
+    ];
+    function pickTf(i) {
+      for (let k = 0; k < 4; k++) {
+        document.getElementById(`tf-${k}`).className = 'btn' + (k === i ? (k === 3 || k === 0 ? ' danger' : ' active') : '');
+      }
+      const c = TF_CASES[i];
+      const e1 = document.getElementById('tf-know'); e1.textContent = c.know; e1.style.color = c.kCol;
+      const e2 = document.getElementById('tf-risk'); e2.textContent = c.risk; e2.style.color = c.rCol;
+      const e3 = document.getElementById('tf-res'); e3.textContent = c.res; e3.style.color = c.resCol;
+      document.getElementById('tf-note').textContent = c.note;
+    }
+
+    renderQkv();
+    pickWord(0);
+    pickTf(1);
+  </script>
+</body>
+</html>
