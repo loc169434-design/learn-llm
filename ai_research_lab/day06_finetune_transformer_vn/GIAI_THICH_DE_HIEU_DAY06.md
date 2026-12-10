@@ -101,3 +101,30 @@ Trong Transformer, mỗi từ đóng 3 vai như người đi tìm sách trong th
 - **`Pretrained Transformer` (MiniLM / PhoBERT):** Tuyển một **sinh viên đại học** đã đọc sẵn hàng triệu trang báo & sách tiếng Việt → vừa nhìn câu mới đã tự hiểu `"nhập viện"` gần nghĩa `"cấp cứu"`, `"chuyển tiền"` gần nghĩa `"tài khoản"`!
 - **`Freeze Backbone` (Đóng băng — `requires_grad = False`):** Giữ nguyên bộ não đại học của bạn ấy (không đụng sửa não!), chỉ dạy thêm đúng **1 bảng quy tắc nhỏ (`nn.Linear`)** xếp tin nhắn vào 4 ngăn tủ `URGENT / BANKING / NORMAL / SPAM` → học siêu nhanh, không bao giờ bị học vẹt!
 - **`Fine-tune` (`AdamW`, `lr = 3e-5`):** Hướng dẫn bạn ấy điều chỉnh nhẹ phong cách đọc cho hợp ngôn ngữ tài xế Việt Nam — phải chỉnh **cực nhẹ tay (`lr = 3e-5`)**, vì nếu chỉnh mạnh tay (`lr = 1e-2`) sẽ gây **Quên Thảm Họa (*Catastrophic Forgetting*)**, làm bạn ấy quên sạch vốn tiếng Việt đại học trước đó!
+
+---
+
+## PHẦN 3: GIẢI MÃ TRẦN TRỤI — "PRE-TRAINING HỌC KIỂU GÌ? THẤM LÀ THẤM VÀO ĐÂU? FINE-TUNE LÀ GÌ?"
+
+### 11. Cho đọc hàng chục GB tiếng Việt thì máy HỌC NHƯ THẾ NÀO? (Đâu ai gán nhãn nổi!)
+Không có ai ngồi gán nhãn tay cho hàng triệu bài báo cả — Big Tech dùng **Tự giám sát (*Self-Supervised Learning*)**: tự biến chính câu văn thành **đề thi + đáp án** bằng trò chơi **"Che chữ đoán từ"**:
+- Lấy 1 câu báo thật: *"Bé bị sốt cao 40 độ nên gia đình đưa đi bệnh viện cấp cứu."*
+- Máy tự che ngẫu nhiên 15% số chữ: *"Bé bị sốt cao 40 độ nên gia đình đưa đi **`[MASK]`** cấp cứu."*
+- Bắt mô hình đoán ô `[MASK]` là từ nào trong 50.000 từ!
+  - Ban đầu trọng số ngẫu nhiên → đoán bừa `"con mèo"` → bị **`Cross-Entropy Loss`** phạt thật nặng → chạy đúng **5 dòng PyTorch Ngày 04 (`loss.backward()` + `optimizer.step()`)** nhích các con số trọng số về hướng đoán ra `"bệnh viện"`.
+- Lặp đi lặp lại trò chơi đó **hàng TỶ lần** trên cụm hàng nghìn GPU! *(Còn ChatGPT/Gemini dùng phiên bản anh em là **đoán chữ tiếp theo**: `"Bé bị sốt cao nên đưa đi ___"` → `"bệnh"` → `"viện"`.)*
+
+### 12. "Nó thấm tiếng Việt" thực chất là THẤM VÀO ĐÂU trong máy tính?
+- **Tuyệt đối KHÔNG có database lưu 50 GB báo chí!** Khi bạn tải Pretrained Model về máy, nó chỉ là **1 file nhị phân `model.safetensors` (~470 MB)** chứa khoảng **118 triệu con số thực `float32`** (chính là các ma trận $W, b$!).
+- Kiến thức tiếng Việt "thấm" trực tiếp vào **giá trị của 118 triệu con số đó**, chia thành 2 chỗ bạn đã từng code:
+  1. **Thấm vào bảng `nn.Embedding`:** Sau hàng tỷ lần chơi trò điền `[MASK]`, máy thấy `"bệnh viện"`, `"phòng khám"`, `"nhập viện"`, `"cấp cứu"` đều điền khớp vào cùng một loại câu → `loss.backward()` tự động kéo dãy số tọa độ của các từ đồng nghĩa này **tụ sát rạt thành 1 cụm** trong không gian 384 chiều!
+  2. **Thấm vào các ma trận $W_Q, W_K, W_V$ & `MLP`:** Các con số này học thuộc quy luật ngữ pháp tiếng Việt (thấy `"không"`/`"đừng"` đứng trước thì đảo nghĩa; thấy `"nó"` ở cuối câu thì chiếu về danh từ phía trước).
+
+### 13. Vậy `Fine-tune` (Tinh chỉnh) thực chất trong code là làm gì?
+Hãy so sánh thẳng 2 đoạn khởi tạo:
+- **Train từ đầu (Ngày 05):** Bắt đầu từ **118 triệu con số ngẫu nhiên vô nghĩa (`randn`)** → train trên 36 câu → trượt thảm (`33.3%`).
+- **`Fine-tune` (Ngày 06 — như lên dây đàn guitar đã gần chuẩn!):**
+  1. **Nạp sẵn 118 triệu con số `float32` xịn từ file `model.safetensors`** (`AutoModel.from_pretrained(...)`).
+  2. **Gắn thêm 1 lớp mới toanh ở đuôi:** `nn.Linear(384, 4)` cho 4 nhãn riêng của `DriveSafeAI`.
+  3. **Chạy tiếp 5 dòng PyTorch quen thuộc** trên 36 câu của ta với **`lr` siêu nhỏ (`3e-5`)** — chỉ nhích nhẹ từng con số khoảng `±0.00003` để ranh giới 4 nhãn sắc hơn nữa mà **không phá hỏng cụm từ đồng nghĩa đã học**!
+  4. *(Còn **`Freeze Backbone`** là giữ cứng 118 triệu số cũ không nhích dù chỉ `0.00001`, chỉ train đúng `384 × 4 = 1.536` con số ở lớp `nn.Linear` cuối!)*
