@@ -43,7 +43,10 @@ def masked_mean_pooling(
       3. Đếm tổng số token thật của từng câu theo chiều L (giữ 2D shape (B, 1)) và kẹp cận dưới tối thiểu 1e-9 để không bao giờ chia cho 0.
       4. Lấy tổng vector ở bước 2 chia cho số token thật ở bước 3 -> trả về (B, D).
     """
-    raise NotImplementedError("Hãy hoàn thiện TODO 1: masked_mean_pooling")
+    mask = attention_mask.unsqueeze(-1).float()
+    summed = torch.sum(last_hidden_state * mask, dim= 1)
+    counts = torch.sum(mask,dim=1).clamp(min=1e-9)
+    return summed/counts
 
 
 class TransformerMessageClassifier(nn.Module):
@@ -78,14 +81,25 @@ class TransformerMessageClassifier(nn.Module):
         dropout: float = 0.2,
     ) -> None:
         super().__init__()
-        raise NotImplementedError("Hãy hoàn thiện TODO 2 (__init__)")
+        # attn_implementation="eager" tránh lỗi PyTorch MPS chưa hỗ trợ dropout trong SDPA
+        self.encoder = AutoModel.from_pretrained(model_name, attn_implementation="eager")
+        if freeze_backbone:
+            for param in self.encoder.parameters():
+                param.requires_grad = False
 
+        hidden_size = self.encoder.config.hidden_size
+        self.dropout = nn.Dropout(dropout)
+        self.classifier = nn.Linear(hidden_size, num_classes)
     def forward(
         self,
         input_ids: torch.Tensor,
         attention_mask: torch.Tensor,
     ) -> torch.Tensor:
-        raise NotImplementedError("Hãy hoàn thiện TODO 2 (forward)")
+        outputs = self.encoder(input_ids=input_ids, attention_mask=attention_mask)
+        last_hidden = outputs.last_hidden_state
+        sentence_vec = masked_mean_pooling(last_hidden, attention_mask)
+        sentence_vec = self.dropout(sentence_vec)
+        return self.classifier(sentence_vec)
 
 
 def train_transformer(
@@ -114,7 +128,26 @@ def train_transformer(
          Xóa grad cũ -> Forward -> Tính Loss -> Backward -> Step, lưu giá trị số thực của Loss vào list.
       5. Trả về danh sách lịch sử Loss.
     """
-    raise NotImplementedError("Hãy hoàn thiện TODO 3: train_transformer")
+    model.to(device)
+    input_ids = train_encodings["input_ids"].to(device)
+    attention_mask = train_encodings["attention_mask"].to(device)
+    y_t = torch.tensor(y_train_idx, dtype=torch.long, device=device)
+    criterion = nn.CrossEntropyLoss()
+    trainable_params = [p for p in model.parameters() if p.requires_grad]
+    optimizer = torch.optim.AdamW(trainable_params, lr=lr, weight_decay=1e-2)
+
+
+    loss_history: list[float] = []
+    model.train()
+    for _ in range(epochs):
+        optimizer.zero_grad()
+        logits = model(input_ids, attention_mask)
+        loss = criterion(logits, y_t)
+        loss.backward()
+        optimizer.step()
+        loss_history.append(float(loss.item()))
+
+    return loss_history
 
 
 def evaluate_transformer(
