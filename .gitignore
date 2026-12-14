@@ -11,3 +11,4 @@ build/
 .env.*
 !.env.example
 vector_store/
+exported_models/
