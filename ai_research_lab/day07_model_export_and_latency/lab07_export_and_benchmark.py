@@ -119,6 +119,33 @@ def benchmark_latency_ms(
       - dict gồm 3 key làm tròn 3 chữ số thập phân (đơn vị mili-giây `ms`):
         `{"mean_ms": ..., "p50_ms": ..., "p95_ms": ...}`
     """
+    use_mps_sync = True
+    latencies_ms = []
+    sync_mps = torch.backends.mps.is_available()
+    if sync_mps:
+        use_mps_sync = True
+    else: 
+        use_mps_sync = False
+    if use_mps_sync:
+        for _ in range(warmup):
+            fn()
+            torch.mps.synchronize()
+    for _ in range(runs):
+        if use_mps_sync:
+            torch.mps.synchronize()
+            t0 = time.perf_counter()
+            fn()
+            t1 = time.perf_counter()
+            
+    
+
+
+    
+
+    
+
+
+
     raise NotImplementedError("Hãy hoàn thiện TODO 3: benchmark_latency_ms")
 
 
